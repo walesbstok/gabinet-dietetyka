@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+/* Responsywność i cele dotykowe (min. 44 px) w całej aplikacji. */
+html, body { overflow-x: clip; }
+img, svg, video { max-width: 100%; }
+button { min-height: 44px; min-width: 44px; }
+input:not([type="checkbox"]):not([type="radio"]),
+select, textarea { min-height: 44px; max-width: 100%; }
+@media (max-width: 767px) {
+  /* 16 px w polach = brak automatycznego zoomu iOS przy fokusie. */
+  input, select, textarea { font-size: 16px; }
+}

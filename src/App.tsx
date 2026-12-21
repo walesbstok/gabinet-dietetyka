@@ -19,6 +19,7 @@ import { ShoppingListView } from './components/shopping/ShoppingListView';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { PatientView } from './components/patient/PatientView';
 import { MyProfile } from './components/profile/MyProfile';
+import { InstallPrompt } from './components/pwa/InstallPrompt';
 import { PatientFormModal } from './components/patients/PatientFormModal';
 import { VisitModal } from './components/calendar/VisitModal';
 import { AlertTriangle, X } from 'lucide-react';
@@ -62,7 +63,7 @@ const GabinetContent: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-100/90 text-slate-800 flex flex-col md:flex-row antialiased">
       <Navigation />
-      <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden pb-20 md:pb-0">
+      <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden pb-24 md:pb-0">
         {syncError && (
           <div className="bg-red-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -112,6 +113,15 @@ const AppGate: React.FC = () => {
   }
   if (!session) return <AuthScreen />;
 
+  // Okienko instalacji PWA sprawdzane po zalogowaniu (raz na sesję).
+  return (
+    <>
+      <InstallPrompt />
+      {renderZalogowany()}
+    </>
+  );
+
+  function renderZalogowany() {
   switch (widokDlaProfilu(profile)) {
     case 'brak-profilu':
       return <NoProfileScreen />;
@@ -129,6 +139,7 @@ const AppGate: React.FC = () => {
           <GabinetContent />
         </DietProvider>
       );
+  }
   }
 };
 

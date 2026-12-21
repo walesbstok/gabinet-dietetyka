@@ -161,7 +161,7 @@ export const Navigation: React.FC = () => {
         <button
           id="mobile-menu-toggle"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-lg bg-slate-800 text-slate-200 hover:text-white"
+          className="w-11 h-11 flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:text-white"
           aria-label="Menu"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -228,7 +228,7 @@ export const Navigation: React.FC = () => {
       {/* Bottom Navigation Bar for Mobile (Thumb-friendly 1-hand access) */}
       <div 
         id="mobile-bottom-nav"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-stretch justify-around shadow-lg"
       >
         {navItems.filter(i => ['dashboard','patients','calendar','profil'].includes(i.id)).map(item => {
           const Icon = item.icon;
@@ -237,7 +237,7 @@ export const Navigation: React.FC = () => {
             <button
               key={item.id}
               onClick={() => handleNavClick(item.id)}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[10px] font-medium transition-colors ${
+              className={`flex-1 min-w-[52px] min-h-[52px] flex flex-col items-center justify-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
                 isActive ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -255,7 +255,7 @@ export const Navigation: React.FC = () => {
         })}
         <button
           onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[10px] font-medium text-slate-400 hover:text-slate-200"
+          className="flex-1 min-w-[52px] min-h-[52px] flex flex-col items-center justify-center py-1 px-1 rounded-lg text-[10px] font-medium text-slate-400 hover:text-slate-200"
         >
           <Menu className="w-5 h-5" />
           <span className="mt-1">Więcej</span>

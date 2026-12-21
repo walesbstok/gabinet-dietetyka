@@ -1,12 +1,30 @@
 {
-  "short_name": "Dietetyk",
-  "name": "Gabinet Dietetyka - System PWA",
+  "id": ".",
+  "short_name": "Gabinet",
+  "name": "Gabinet Dietetyka",
   "description": "Profesjonalna aplikacja dla dietetyka: pacjenci, jadłospisy, baza produktów, lista zakupów i kalendarz wizyt.",
-  "icons": [],
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
   "start_url": ".",
-  "background_color": "#0f172a",
+  "scope": ".",
+  "background_color": "#f1f5f9",
   "theme_color": "#059669",
   "display": "standalone",
-  "orientation": "portrait",
-  "scope": "."
+  "categories": [
+    "health",
+    "productivity"
+  ]
 }

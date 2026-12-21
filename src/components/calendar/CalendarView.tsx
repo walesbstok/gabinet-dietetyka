@@ -117,7 +117,7 @@ export const CalendarView: React.FC = () => {
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-bold text-sm text-slate-800 min-w-[140px] text-center">
+          <span className="font-bold text-sm text-slate-800 min-w-0 flex-1 sm:min-w-[140px] text-center">
             {monthNamesPL[currentMonth]} {currentYear}
           </span>
           <button
@@ -130,7 +130,7 @@ export const CalendarView: React.FC = () => {
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl max-w-full">
             <button
               onClick={() => setStatusFilter('all')}
               className={`px-2.5 py-1 rounded-lg font-semibold transition-colors ${
