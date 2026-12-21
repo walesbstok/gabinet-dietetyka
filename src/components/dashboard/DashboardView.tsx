@@ -14,6 +14,7 @@ import {
   UserPlus
 } from 'lucide-react';
 import { useDiet } from '../../context/DietContext';
+import { useAuth } from '../../context/AuthContext';
 import { formatDatePL, calculateBMI } from '../../utils/nutrition';
 import { Visit } from '../../types';
 
@@ -32,6 +33,8 @@ export const DashboardView: React.FC<{
     updateVisitStatus,
     createNewMealPlanForPatient
   } = useDiet();
+  const { profile } = useAuth();
+  const powitanie = profile?.imie?.trim() || profile?.email || 'Gabinet Dietetyczny';
 
   const activePatients = patients.filter(p => p.status === 'active');
   const todayStr = new Date().toISOString().split('T')[0];
@@ -60,7 +63,7 @@ export const DashboardView: React.FC<{
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Dzień dobry, Gabinet Dietetyczny
+            Dzień dobry, {powitanie}
           </h2>
           <p className="text-sm text-slate-500 mt-1">
             Centrum zarządzania pacjentami, jadłospisami i harmonogramem wizyt.
