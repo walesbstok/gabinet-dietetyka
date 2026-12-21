@@ -27,6 +27,12 @@ może też odrzucić oczekujące konto (`reject_profile()`). Użytkownik nie mo�
 sam zmienić swojej roli — pilnuje tego RLS w bazie, nie tylko interfejs.
 Istniejący projekt aktualizuje plik `supabase/zatwierdzanie.sql` (jeden Run
 w SQL Editorze); konta aktywne przed aktualizacją zostają aktywne.
+Konto pojawia się na liście do zatwierdzenia dopiero po potwierdzeniu adresu
+e-mail. Po zatwierdzeniu pacjenta kartoteka tworzy się automatycznie
+(dane z profilu konta, dietetykiem karty jest osoba zatwierdzająca), chyba że
+karta z tym e-mailem już istniała — wtedy jest tylko powiązywana z kontem.
+Tę aktualizację istniejącego projektu robi plik `supabase/auto_kartoteka.sql`
+(jeden Run, idempotentny, wymaga wcześniejszych zatwierdzanie.sql i profile.sql).
 
 ### Profile kont („Mój profil")
 
@@ -133,6 +139,7 @@ src/
 supabase/schema.sql      tabele, RLS, triggery, seed produktów
 supabase/zatwierdzanie.sql  aktualizacja istniejącego projektu: zatwierdzanie kont
 supabase/profile.sql        aktualizacja istniejącego projektu: profile kont ze zdjęciem
+supabase/auto_kartoteka.sql  aktualizacja: auto-kartoteka pacjenta + zatwierdzanie po weryfikacji e-maila
 ```
 
 **Model danych:** `profiles` (konto, rola, status), `patients`

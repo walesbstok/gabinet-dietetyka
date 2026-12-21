@@ -50,17 +50,30 @@ export const NoDatabaseScreen: React.FC = () => (
 
 /** Pacjent/dietetyk po rejestracji czeka na zatwierdzenie konta. */
 export const PendingScreen: React.FC = () => {
-  const { profile, signOut, refreshProfile } = useAuth();
+  const { profile, session, signOut, refreshProfile } = useAuth();
+  const emailPotwierdzony = Boolean(session?.user?.email_confirmed_at);
   return (
     <Shell>
       <div className="flex items-center gap-2 text-amber-700 font-semibold mb-3">
-        <Hourglass className="w-5 h-5" /> Konto oczekuje na zatwierdzenie
+        <Hourglass className="w-5 h-5" />{' '}
+        {emailPotwierdzony ? 'Konto oczekuje na zatwierdzenie' : 'Najpierw potwierdź adres e-mail'}
       </div>
       <p className="text-sm text-slate-600 leading-relaxed mb-4">
-        Konto {profile?.rola === 'dietetyk' ? 'dietetyka' : 'pacjenta'}{' '}
-        <strong>{profile?.email}</strong> zostało utworzone i adres e-mail jest potwierdzony, ale
-        dostęp wymaga jeszcze zatwierdzenia przez administratora lub dietetyka gabinetu. Po
-        zatwierdzeniu odśwież status lub zaloguj się ponownie.
+        {emailPotwierdzony ? (
+          <>
+            Adres e-mail konta {profile?.rola === 'dietetyk' ? 'dietetyka' : 'pacjenta'}{' '}
+            <strong>{profile?.email}</strong> jest potwierdzony. Konto czeka teraz na zatwierdzenie
+            przez administratora lub dietetyka gabinetu — dopiero po zatwierdzeniu uzyskasz dostęp
+            {profile?.rola === 'pacjent' ? ' i utworzy się Twoja kartoteka' : ''}. Po zatwierdzeniu
+            odśwież status lub zaloguj się ponownie.
+          </>
+        ) : (
+          <>
+            Konto <strong>{profile?.email}</strong> zostało utworzone, ale adres e-mail nie jest
+            jeszcze potwierdzony. Kliknij link w wiadomości, którą wysłaliśmy na ten adres.
+            Dopiero po potwierdzeniu e-maila konto pojawi się administratorowi do zatwierdzenia.
+          </>
+        )}
       </p>
       <div className="space-y-2">
         <button onClick={refreshProfile} className={btnCls}>
