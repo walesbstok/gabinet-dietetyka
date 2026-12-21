@@ -1,0 +1,92 @@
+import { Product } from '../types';
+
+export const INITIAL_PRODUCTS: Product[] = [
+  // Nabiał i jajka
+  { id: 'p_1', name: 'Jajko kurze całe (klasa M/L)', category: 'nabial', calories: 140, protein: 12.5, fat: 9.7, carbs: 0.6, unit: '1 szt (ok. 55g)' },
+  { id: 'p_2', name: 'Białko jajka kurzego', category: 'nabial', calories: 52, protein: 11.0, fat: 0.2, carbs: 0.7, unit: '1 szt (ok. 35g)' },
+  { id: 'p_3', name: 'Twaróg chudy', category: 'nabial', calories: 86, protein: 18.0, fat: 0.5, carbs: 3.5, unit: '100g' },
+  { id: 'p_4', name: 'Twaróg półtłusty', category: 'nabial', calories: 110, protein: 17.0, fat: 4.0, carbs: 3.7, unit: '100g' },
+  { id: 'p_5', name: 'Serek wiejski lekki (ziarnisty)', category: 'nabial', calories: 81, protein: 11.0, fat: 3.0, carbs: 2.4, unit: '1 opakowanie (200g)' },
+  { id: 'p_6', name: 'Jogurt naturalny 2%', category: 'nabial', calories: 60, protein: 4.3, fat: 2.0, carbs: 5.8, unit: '1 kubek (180g)' },
+  { id: 'p_7', name: 'Jogurt grecki gęsty', category: 'nabial', calories: 117, protein: 9.0, fat: 8.5, carbs: 3.8, unit: '100g' },
+  { id: 'p_8', name: 'Kefir naturalny 1.5%', category: 'nabial', calories: 46, protein: 3.4, fat: 1.5, carbs: 4.6, unit: '1 szklanka (250g)' },
+  { id: 'p_9', name: 'Mleko 1.5% świeże', category: 'nabial', calories: 47, protein: 3.3, fat: 1.5, carbs: 4.9, unit: '1 szklanka (250ml)' },
+  { id: 'p_10', name: 'Mozzarella light (kulka)', category: 'nabial', calories: 165, protein: 20.0, fat: 8.5, carbs: 2.0, unit: '1 kulka (125g)' },
+  { id: 'p_11', name: 'Ser Gouda / Edam plastry', category: 'nabial', calories: 356, protein: 25.0, fat: 27.5, carbs: 0.1, unit: '1 plaster (ok. 25g)' },
+  { id: 'p_12', name: 'Skyr naturalny (jogurt islandzki)', category: 'nabial', calories: 64, protein: 12.0, fat: 0.2, carbs: 3.5, unit: '1 kubek (150g)' },
+  { id: 'p_13', name: 'Ser typu Feta', category: 'nabial', calories: 264, protein: 14.2, fat: 21.3, carbs: 4.1, unit: '100g' },
+
+  // Mięso, ryby i owoce morza
+  { id: 'p_20', name: 'Pierś z kurczaka bez skóry', category: 'mieso_ryby', calories: 120, protein: 21.5, fat: 1.3, carbs: 0.0, unit: '1 pojedynczy filet (ok. 200g)' },
+  { id: 'p_21', name: 'Pierś z indyka', category: 'mieso_ryby', calories: 104, protein: 22.0, fat: 1.0, carbs: 0.0, unit: '100g' },
+  { id: 'p_22', name: 'Polędwiczka wieprzowa', category: 'mieso_ryby', calories: 120, protein: 21.0, fat: 3.5, carbs: 0.0, unit: '100g' },
+  { id: 'p_23', name: 'Ligawa wołowa (chuda wołowina)', category: 'mieso_ryby', calories: 118, protein: 22.0, fat: 2.8, carbs: 0.0, unit: '100g' },
+  { id: 'p_24', name: 'Łosoś świeży filet', category: 'mieso_ryby', calories: 208, protein: 20.4, fat: 13.4, carbs: 0.0, unit: '1 porcja (ok. 150g)' },
+  { id: 'p_25', name: 'Dorsz świeży filet', category: 'mieso_ryby', calories: 78, protein: 17.7, fat: 0.7, carbs: 0.0, unit: '100g' },
+  { id: 'p_26', name: 'Pstrąg tęczowy', category: 'mieso_ryby', calories: 119, protein: 19.2, fat: 4.3, carbs: 0.0, unit: '100g' },
+  { id: 'p_27', name: 'Tuńczyk w sosie własnym', category: 'mieso_ryby', calories: 101, protein: 23.5, fat: 0.6, carbs: 0.0, unit: '1 puszka (130g po odsączeniu)' },
+  { id: 'p_28', name: 'Szynka z indyka / z piersi', category: 'mieso_ryby', calories: 95, protein: 18.5, fat: 1.8, carbs: 1.0, unit: '1 plaster (ok. 20g)' },
+  { id: 'p_29', name: 'Krewetki gotowane', category: 'mieso_ryby', calories: 85, protein: 18.0, fat: 1.0, carbs: 0.5, unit: '100g' },
+
+  // Warzywa i owoce
+  { id: 'p_40', name: 'Pomidor malinowy / gałązka', category: 'warzywa_owoce', calories: 18, protein: 0.9, fat: 0.2, carbs: 3.6, unit: '1 średni (ok. 150g)' },
+  { id: 'p_41', name: 'Pomidorki koktajlowe', category: 'warzywa_owoce', calories: 22, protein: 1.0, fat: 0.2, carbs: 4.2, unit: 'garść (ok. 100g)' },
+  { id: 'p_42', name: 'Ogórek zielony świeży', category: 'warzywa_owoce', calories: 14, protein: 0.7, fat: 0.1, carbs: 2.6, unit: '1 szt (ok. 180g)' },
+  { id: 'p_43', name: 'Ogórek kiszony / małosolny', category: 'warzywa_owoce', calories: 12, protein: 1.0, fat: 0.1, carbs: 1.9, unit: '1 szt (ok. 60g)' },
+  { id: 'p_44', name: 'Papryka czerwona', category: 'warzywa_owoce', calories: 31, protein: 1.3, fat: 0.5, carbs: 6.0, unit: '1 szt (ok. 200g)' },
+  { id: 'p_45', name: 'Szpinak świeży / baby', category: 'warzywa_owoce', calories: 23, protein: 2.9, fat: 0.4, carbs: 3.6, unit: 'garść (ok. 30g)' },
+  { id: 'p_46', name: 'Rukola / mix sałat', category: 'warzywa_owoce', calories: 25, protein: 2.6, fat: 0.7, carbs: 3.7, unit: 'garść (ok. 25g)' },
+  { id: 'p_47', name: 'Brokuły świeże / gotowane', category: 'warzywa_owoce', calories: 34, protein: 2.8, fat: 0.4, carbs: 6.6, unit: '1/2 główki (ok. 250g)' },
+  { id: 'p_48', name: 'Cukinia', category: 'warzywa_owoce', calories: 17, protein: 1.2, fat: 0.3, carbs: 3.1, unit: '1 mała (ok. 200g)' },
+  { id: 'p_49', name: 'Marchew świeża', category: 'warzywa_owoce', calories: 41, protein: 0.9, fat: 0.2, carbs: 9.6, unit: '1 szt (ok. 80g)' },
+  { id: 'p_50', name: 'Cebula czerwona / biała', category: 'warzywa_owoce', calories: 40, protein: 1.1, fat: 0.1, carbs: 9.3, unit: '1 mała (ok. 80g)' },
+  { id: 'p_51', name: 'Czosnek', category: 'warzywa_owoce', calories: 149, protein: 6.4, fat: 0.5, carbs: 33.1, unit: '1 ząbek (ok. 5g)' },
+  { id: 'p_52', name: 'Ziemniaki gotowane w wodzie', category: 'warzywa_owoce', calories: 77, protein: 2.0, fat: 0.1, carbs: 17.5, unit: '1 średni (ok. 100g)' },
+  { id: 'p_53', name: 'Bataty (słodkie ziemniaki)', category: 'warzywa_owoce', calories: 86, protein: 1.6, fat: 0.1, carbs: 20.1, unit: '1 średni (ok. 150g)' },
+  { id: 'p_54', name: 'Banan dojrzały', category: 'warzywa_owoce', calories: 89, protein: 1.1, fat: 0.3, carbs: 22.8, unit: '1 średni obrany (ok. 120g)' },
+  { id: 'p_55', name: 'Jabłko ze skórką', category: 'warzywa_owoce', calories: 52, protein: 0.3, fat: 0.2, carbs: 13.8, unit: '1 szt (ok. 160g)' },
+  { id: 'p_56', name: 'Borówki amerykańskie', category: 'warzywa_owoce', calories: 57, protein: 0.7, fat: 0.3, carbs: 14.5, unit: '1 garść (ok. 50g)' },
+  { id: 'p_57', name: 'Maliny świeże / mrożone', category: 'warzywa_owoce', calories: 52, protein: 1.2, fat: 0.7, carbs: 11.9, unit: '1 szklanka (ok. 120g)' },
+  { id: 'p_58', name: 'Truskawki świeże', category: 'warzywa_owoce', calories: 32, protein: 0.7, fat: 0.3, carbs: 7.7, unit: '1 szklanka (ok. 150g)' },
+  { id: 'p_59', name: 'Awokado Hass', category: 'warzywa_owoce', calories: 160, protein: 2.0, fat: 14.7, carbs: 8.5, unit: '1/2 szt (ok. 70g)' },
+
+  // Pieczywo, kasze, makarony i zboża
+  { id: 'p_70', name: 'Chleb żytni 100% na zakwasie', category: 'pieczywo_zboza', calories: 227, protein: 5.6, fat: 1.5, carbs: 48.0, unit: '1 kromka (ok. 35g)' },
+  { id: 'p_71', name: 'Chleb razowy pełnoziarnisty', category: 'pieczywo_zboza', calories: 238, protein: 7.0, fat: 2.2, carbs: 47.5, unit: '1 kromka (ok. 40g)' },
+  { id: 'p_72', name: 'Bułka grahamka', category: 'pieczywo_zboza', calories: 254, protein: 8.5, fat: 1.7, carbs: 51.0, unit: '1 szt (ok. 70g)' },
+  { id: 'p_73', name: 'Płatki owsiane górskie', category: 'pieczywo_zboza', calories: 379, protein: 13.5, fat: 7.0, carbs: 62.0, unit: '1 łyżka (ok. 10g)' },
+  { id: 'p_74', name: 'Ryż basmati / jaśminowy (suchy)', category: 'pieczywo_zboza', calories: 355, protein: 7.5, fat: 0.6, carbs: 78.0, unit: '1 woreczek (100g)' },
+  { id: 'p_75', name: 'Ryż brązowy pełnoziarnisty (suchy)', category: 'pieczywo_zboza', calories: 350, protein: 7.8, fat: 2.8, carbs: 72.0, unit: '100g' },
+  { id: 'p_76', name: 'Kasza gryczana palona (sucha)', category: 'pieczywo_zboza', calories: 343, protein: 12.6, fat: 3.1, carbs: 63.4, unit: '1 woreczek (100g)' },
+  { id: 'p_77', name: 'Kasza jaglana (sucha)', category: 'pieczywo_zboza', calories: 358, protein: 10.5, fat: 2.9, carbs: 71.6, unit: '100g' },
+  { id: 'p_78', name: 'Kasza bulgur (sucha)', category: 'pieczywo_zboza', calories: 342, protein: 12.3, fat: 1.3, carbs: 65.0, unit: '100g' },
+  { id: 'p_79', name: 'Komosa ryżowa (quinoa)', category: 'pieczywo_zboza', calories: 368, protein: 14.1, fat: 6.1, carbs: 64.2, unit: '100g' },
+  { id: 'p_80', name: 'Makaron pełnoziarnisty (suchy)', category: 'pieczywo_zboza', calories: 348, protein: 13.0, fat: 2.5, carbs: 65.0, unit: '100g' },
+  { id: 'p_81', name: 'Tortilla pełnoziarnista / wrap', category: 'pieczywo_zboza', calories: 290, protein: 8.5, fat: 6.0, carbs: 49.0, unit: '1 placek (ok. 60g)' },
+
+  // Tłuszcze, orzechy i nasiona
+  { id: 'p_90', name: 'Oliwa z oliwek extra virgin', category: 'tluszcze_orzechy', calories: 884, protein: 0.0, fat: 100.0, carbs: 0.0, unit: '1 łyżka (ok. 10g/12ml)' },
+  { id: 'p_91', name: 'Olej rzepakowy tłoczony na zimno', category: 'tluszcze_orzechy', calories: 884, protein: 0.0, fat: 100.0, carbs: 0.0, unit: '1 łyżka (ok. 10g)' },
+  { id: 'p_92', name: 'Masło ekstra 82%', category: 'tluszcze_orzechy', calories: 735, protein: 0.7, fat: 82.0, carbs: 0.7, unit: '1 płaska łyżeczka (ok. 5g)' },
+  { id: 'p_93', name: 'Orzechy włoskie łuskane', category: 'tluszcze_orzechy', calories: 654, protein: 15.2, fat: 65.2, carbs: 13.7, unit: 'garść (ok. 30g)' },
+  { id: 'p_94', name: 'Migdały całe', category: 'tluszcze_orzechy', calories: 579, protein: 21.2, fat: 49.9, carbs: 21.6, unit: 'garść (ok. 30g)' },
+  { id: 'p_95', name: 'Nasiona chia (szałwia hiszpańska)', category: 'tluszcze_orzechy', calories: 486, protein: 16.5, fat: 30.7, carbs: 42.1, unit: '1 łyżka (ok. 10g)' },
+  { id: 'p_96', name: 'Siemię lniane mielone / ziarna', category: 'tluszcze_orzechy', calories: 534, protein: 18.3, fat: 42.2, carbs: 28.9, unit: '1 łyżka (ok. 10g)' },
+  { id: 'p_97', name: 'Pestki dyni łuskane', category: 'tluszcze_orzechy', calories: 559, protein: 30.2, fat: 49.1, carbs: 10.7, unit: '1 łyżka (ok. 10g)' },
+  { id: 'p_98', name: 'Masło orzechowe 100% (z orzechów)', category: 'tluszcze_orzechy', calories: 590, protein: 25.0, fat: 50.0, carbs: 12.0, unit: '1 łyżeczka (ok. 15g)' },
+
+  // Strączki i przetwory roślinne
+  { id: 'p_110', name: 'Ciecierzyca gotowana / ze słoika', category: 'nasiona_straczki', calories: 128, protein: 8.9, fat: 2.6, carbs: 27.4, unit: '1/2 słoika (ok. 120g)' },
+  { id: 'p_111', name: 'Soczewica czerwona (sucha)', category: 'nasiona_straczki', calories: 341, protein: 25.0, fat: 1.1, carbs: 54.0, unit: '100g' },
+  { id: 'p_112', name: 'Fasola czerwona (z puszki)', category: 'nasiona_straczki', calories: 105, protein: 7.5, fat: 0.5, carbs: 16.0, unit: '1/2 puszki (120g)' },
+  { id: 'p_113', name: 'Tofu naturalne', category: 'nasiona_straczki', calories: 120, protein: 12.0, fat: 7.0, carbs: 1.8, unit: '1 kostka (180g)' },
+  { id: 'p_114', name: 'Hummus klasyczny', category: 'nasiona_straczki', calories: 237, protein: 7.9, fat: 17.8, carbs: 14.3, unit: '1 łyżka (ok. 25g)' },
+
+  // Przyprawy, dodatki i inne
+  { id: 'p_120', name: 'Miód pszczeli naturalny', category: 'napoje_inne', calories: 320, protein: 0.3, fat: 0.0, carbs: 79.5, unit: '1 łyżeczka (ok. 10g)' },
+  { id: 'p_121', name: 'Erytrol / ksylitol', category: 'napoje_inne', calories: 0, protein: 0.0, fat: 0.0, carbs: 100.0, unit: '1 łyżeczka (5g)' },
+  { id: 'p_122', name: 'Odżywka białkowa WPC (izolat/koncentrat)', category: 'napoje_inne', calories: 395, protein: 78.0, fat: 5.5, carbs: 8.0, unit: '1 miarka (ok. 30g)' },
+  { id: 'p_123', name: 'Kakao naturalne gorzkie', category: 'napoje_inne', calories: 300, protein: 19.5, fat: 11.0, carbs: 13.5, unit: '1 łyżeczka (5g)' },
+  { id: 'p_124', name: 'Musztarda delikatesowa / dijon', category: 'napoje_inne', calories: 120, protein: 5.0, fat: 6.0, carbs: 7.0, unit: '1 łyżeczka (10g)' },
+  { id: 'p_125', name: 'Sos sojowy ciemny/jasny', category: 'napoje_inne', calories: 60, protein: 8.0, fat: 0.1, carbs: 6.0, unit: '1 łyżka (10ml)' },
+];
