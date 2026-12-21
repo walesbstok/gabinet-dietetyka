@@ -230,7 +230,7 @@ export const Navigation: React.FC = () => {
         id="mobile-bottom-nav"
         className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg"
       >
-        {navItems.slice(0, 5).map(item => {
+        {navItems.filter(i => ['dashboard','patients','calendar','profil'].includes(i.id)).map(item => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
@@ -249,10 +249,17 @@ export const Navigation: React.FC = () => {
                   </span>
                 )}
               </div>
-              <span className="mt-1 truncate max-w-[60px]">{item.label.split(' ')[0]}</span>
+              <span className="mt-1 truncate max-w-[60px]">{item.id === 'profil' ? 'Profil' : item.label.split(' ')[0]}</span>
             </button>
           );
         })}
+        <button
+          onClick={() => setMobileMenuOpen(true)}
+          className="flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[10px] font-medium text-slate-400 hover:text-slate-200"
+        >
+          <Menu className="w-5 h-5" />
+          <span className="mt-1">Więcej</span>
+        </button>
       </div>
 
     </>
