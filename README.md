@@ -14,19 +14,27 @@ kluczy API w kodzie.
 | Rola | Jak powstaje | Co widzi |
 |---|---|---|
 | **Administrator** (główny dietetyk) | konto `l.walesiuk@gmail.com` — rola nadawana automatycznie po adresie e-mail | wszystko + Panel admina + widoki dietetyka |
-| **Dietetyk** | rejestracja „Jestem dietetykiem" → status *pending* | po zatwierdzeniu przez admina: tylko **swoich** pacjentów i ich dane, wspólną bazę produktów + własne produkty |
-| **Pacjent** | rejestracja „Jestem pacjentem" → aktywny od razu | tylko własną kartę: jadłospis, pomiary (+ dodawanie wagi), wizyty |
+| **Dietetyk** | rejestracja „Jestem dietetykiem" → status *pending* | po zatwierdzeniu przez administratora lub innego aktywnego dietetyka: tylko **swoich** pacjentów i ich dane, wspólną bazę produktów + własne produkty |
+| **Pacjent** | rejestracja „Jestem pacjentem" → status *pending* | po zatwierdzeniu przez administratora lub dietetyka: tylko własną kartę: jadłospis, pomiary (+ dodawanie wagi), wizyty |
 
-Zatwierdzanie dietetyków i zmiana ról/statusów: **Panel admina** w aplikacji
-(widoczny tylko dla administratora). Użytkownik nie może sam zmienić swojej
-roli — pilnuje tego RLS w bazie, nie tylko interfejs.
+Każde nowe konto (pacjenta i dietetyka) poza potwierdzeniem e-maila wymaga
+zatwierdzenia przez administratora lub aktywnego dietetyka — do tego czasu
+nie widzi żadnych danych. Zatwierdzanie: **Panel admina** (administrator,
+z listą kont i zmianą ról/statusów) albo zakładka **Zatwierdzanie kont**
+(aktywny dietetyk, tylko lista oczekujących). W bazie pilnuje tego funkcja
+`approve_profile()` — nie da się zatwierdzić własnego konta. Administrator
+może też odrzucić oczekujące konto (`reject_profile()`). Użytkownik nie może
+sam zmienić swojej roli — pilnuje tego RLS w bazie, nie tylko interfejs.
+Istniejący projekt aktualizuje plik `supabase/zatwierdzanie.sql` (jeden Run
+w SQL Editorze); konta aktywne przed aktualizacją zostają aktywne.
 
 ### Powiązanie pacjent ↔ dietetyk
 
 1. Dietetyk dodaje kartę pacjenta i wpisuje w niej **adres e-mail pacjenta**.
 2. Pacjent zakłada konto na **ten sam adres e-mail**.
-3. Baza sama łączy kartę z kontem (trigger po rejestracji/potwierdzeniu
-   e-maila albo przy tworzeniu karty, jeśli konto już istnieje).
+3. Po potwierdzeniu e-maila i zatwierdzeniu konta pacjenta baza sama łączy
+   kartę z kontem (przy zatwierdzaniu albo przy tworzeniu karty, jeśli
+   zatwierdzone konto już istnieje).
 
 Kolejność nie ma znaczenia. Pacjent bez powiązanej karty widzi komunikat, że
 dietetyk musi dodać jego e-mail. Karta łączy się tylko, gdy nie była wcześniej
@@ -92,10 +100,11 @@ z Actions.
 
 ### 5. Zapraszanie użytkowników
 
-- **Dietetyk:** rejestruje się sam („Jestem dietetykiem"), Ty zatwierdzasz go
-  w Panelu admina.
+- **Dietetyk:** rejestruje się sam („Jestem dietetykiem"), zatwierdzasz go
+  Ty (Panel admina) albo inny aktywny dietetyk (Zatwierdzanie kont).
 - **Pacjent:** najpierw dodajesz jego kartę z adresem e-mail, potem pacjent
-  zakłada konto na ten sam adres. (Odwrotna kolejność też działa.)
+  zakłada konto na ten sam adres, potwierdza e-mail i czeka na zatwierdzenie
+  przez Ciebie lub dietetyka. (Odwrotna kolejność też działa.)
 
 ## Architektura
 
@@ -108,6 +117,7 @@ src/
   context/DietContext.tsx  dane gabinetu z Supabase (API jak dawniej)
   components/…           widoki: gabinet, panel admina, widok pacjenta
 supabase/schema.sql      tabele, RLS, triggery, seed produktów
+supabase/zatwierdzanie.sql  aktualizacja istniejącego projektu: zatwierdzanie kont
 ```
 
 **Model danych:** `profiles` (konto, rola, status), `patients`
@@ -119,8 +129,8 @@ encji w kształcie używanym przez UI.
 
 **Bezpieczeństwo (RLS):** admin widzi wszystko; aktywny dietetyk tylko swoich
 pacjentów i ich jadłospisy/pomiary/wizyty oraz produkty wspólne i własne;
-pacjent tylko wiersze powiązane ze swoim kontem (odczyt + dodawanie własnych
-pomiarów); dietetyk *pending* nie widzi nic; niezalogowani nie mają dostępu
+zatwierdzony pacjent tylko wiersze powiązane ze swoim kontem (odczyt +
+dodawanie własnych pomiarów); konta *pending* (pacjent i dietetyk) nie widzą nic; niezalogowani nie mają dostępu
 do żadnej tabeli. Funkcje pomocnicze: `is_admin()`, `is_active_dietitian()`,
 `owns_patient()`, `is_patient_of()` (security definer).
 

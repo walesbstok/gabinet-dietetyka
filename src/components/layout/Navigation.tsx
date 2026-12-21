@@ -15,7 +15,7 @@ import {
 import { useDiet } from '../../context/DietContext';
 import { ActiveTab } from '../../types';
 import { useAuth } from '../../context/AuthContext';
-import { jestAdminem, etykietaRoli } from '../../lib/roles';
+import { jestAdminem, mozeZatwierdzacKonta, etykietaRoli } from '../../lib/roles';
 
 export const Navigation: React.FC = () => {
   const { 
@@ -42,8 +42,8 @@ export const Navigation: React.FC = () => {
     { id: 'products', label: 'Baza produktów', icon: Apple },
     { id: 'calendar', label: 'Kalendarz wizyt', icon: CalendarIcon, badge: todayVisitsCount > 0 ? todayVisitsCount : undefined },
     { id: 'shopping', label: 'Lista zakupów', icon: ShoppingCart },
-    ...(jestAdminem(profile)
-      ? [{ id: 'admin' as ActiveTab, label: 'Panel admina', icon: ShieldCheck }]
+    ...(mozeZatwierdzacKonta(profile)
+      ? [{ id: 'admin' as ActiveTab, label: jestAdminem(profile) ? 'Panel admina' : 'Zatwierdzanie kont', icon: ShieldCheck }]
       : []),
   ];
 

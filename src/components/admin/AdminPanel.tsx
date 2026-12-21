@@ -3,12 +3,13 @@ import { ShieldCheck, RefreshCw, Check, Ban } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import type { Profile, Rola, StatusKonta } from '../../types';
-import { etykietaRoli } from '../../lib/roles';
+import { etykietaRoli, jestAdminem } from '../../lib/roles';
 
 /**
- * Panel administratora: lista kont, zatwierdzanie dietetyków,
- * zmiana roli i statusu. Dostęp tylko dla roli admin (RLS i tak
- * nie pozwoli innym zobaczyć/cudzych profili).
+ * Zatwierdzanie kont pacjentów i dietetyków: administrator widzi pełny
+ * panel (lista kont, zmiana roli/statusu), aktywny dietetyk tylko listę
+ * oczekujących. Zatwierdzanie idzie przez RPC approve_profile, które
+ * w bazie sprawdza uprawnienia i łączy kartę pacjenta z kontem.
  */
 export const AdminPanel: React.FC = () => {
   const { profile: me } = useAuth();
@@ -16,20 +17,23 @@ export const AdminPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const admin = jestAdminem(me);
   const load = useCallback(async () => {
     if (!supabase) return;
     setLoading(true);
-    const { data, error: err } = await supabase
-      .from('profiles')
-      .select('id, email, rola, status, imie, created_at')
-      .order('created_at', { ascending: true });
+    const { data, error: err } = admin
+      ? await supabase
+          .from('profiles')
+          .select('id, email, rola, status, imie, created_at')
+          .order('created_at', { ascending: true })
+      : await supabase.rpc('list_pending_profiles');
     if (err) setError(err.message);
     else {
       setError(null);
       setProfiles((data as Profile[]) ?? []);
     }
     setLoading(false);
-  }, []);
+  }, [admin]);
 
   useEffect(() => {
     load();
@@ -45,13 +49,27 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  const approve = async (id: string) => {
+    if (!supabase) return;
+    const { error: err } = await supabase.rpc('approve_profile', { profile_id: id });
+    if (err) setError(err.message);
+    else load();
+  };
+
+  const reject = async (id: string) => {
+    if (!supabase) return;
+    const { error: err } = await supabase.rpc('reject_profile', { profile_id: id });
+    if (err) setError(err.message);
+    else load();
+  };
+
   const pending = profiles.filter(p => p.status === 'pending');
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-emerald-600" /> Panel administratora
+          <ShieldCheck className="w-5 h-5 text-emerald-600" /> {admin ? 'Panel administratora' : 'Zatwierdzanie kont'}
         </h2>
         <button
           onClick={load}
@@ -67,11 +85,14 @@ export const AdminPanel: React.FC = () => {
         </div>
       )}
 
-      {pending.length > 0 && (
+      {(admin || true) && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
           <h3 className="font-semibold text-amber-900 mb-2">
             Oczekujący na zatwierdzenie ({pending.length})
           </h3>
+          {pending.length === 0 && (
+            <p className="text-sm text-amber-800">Brak kont oczekujących na zatwierdzenie.</p>
+          )}
           <div className="space-y-2">
             {pending.map(p => (
               <div
@@ -81,23 +102,34 @@ export const AdminPanel: React.FC = () => {
                 <div>
                   <div className="font-medium text-slate-900">{p.imie || '—'}</div>
                   <div className="text-xs text-slate-500">
-                    {p.email} • {etykietaRoli(p.rola)}
+                    {p.email} • {etykietaRoli(p.rola)}{p.created_at ? ` • ${new Date(p.created_at).toLocaleDateString('pl-PL')}` : ''}
                   </div>
                 </div>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => update(p.id, { status: 'active' })}
+                    onClick={() => approve(p.id)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700"
                   >
                     <Check className="w-4 h-4" /> Zatwierdź
                   </button>
-                  <button
-                    onClick={() => update(p.id, { rola: 'pacjent', status: 'active' })}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-50"
-                    title="Odrzuć jako dietetyka — konto zostanie zwykłym kontem pacjenta"
-                  >
-                    <Ban className="w-4 h-4" /> To nie dietetyk
-                  </button>
+                  {admin && p.rola === 'dietetyk' && (
+                    <button
+                      onClick={() => update(p.id, { rola: 'pacjent', status: 'pending' })}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-50"
+                      title="Zmień rolę na pacjenta (konto nadal czeka na zatwierdzenie)"
+                    >
+                      <Ban className="w-4 h-4" /> To nie dietetyk
+                    </button>
+                  )}
+                  {admin && (
+                    <button
+                      onClick={() => reject(p.id)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-300 text-red-700 text-sm hover:bg-red-50"
+                      title="Odrzuć konto (usuwa profil; konto logowania zostaje bez dostępu)"
+                    >
+                      <Ban className="w-4 h-4" /> Odrzuć
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -105,6 +137,7 @@ export const AdminPanel: React.FC = () => {
         </div>
       )}
 
+      {admin && (
       <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -164,10 +197,12 @@ export const AdminPanel: React.FC = () => {
           </tbody>
         </table>
       </div>
+      )}
       <p className="text-xs text-slate-500 leading-relaxed">
-        Uwaga: własnej roli/statusu nie zmienisz tutaj (zabezpieczenie przed zablokowaniem sobie
-        dostępu). Pacjent widzi tylko kartę powiązaną z jego adresem e-mail; dietetyk — tylko
-        swoich pacjentów. Administrator widzi wszystko i ma też widoki dietetyka.
+        Konta pacjentów i dietetyków wymagają zatwierdzenia przez administratora lub aktywnego
+        dietetyka (poza potwierdzeniem e-maila); własnego konta zatwierdzić nie można. Pacjent
+        widzi tylko kartę powiązaną z jego adresem e-mail i dopiero po zatwierdzeniu; dietetyk —
+        tylko swoich pacjentów. Administrator widzi wszystko i ma też widoki dietetyka.
       </p>
     </div>
   );

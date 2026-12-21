@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { DietProvider, useDiet } from './context/DietContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { isSupabaseConfigured } from './config';
-import { widokDlaProfilu, jestAdminem } from './lib/roles';
+import { widokDlaProfilu, mozeZatwierdzacKonta } from './lib/roles';
 import {
   AuthScreen,
   NoDatabaseScreen,
@@ -42,7 +42,7 @@ const GabinetContent: React.FC = () => {
       case 'shopping':
         return <ShoppingListView />;
       case 'admin':
-        return jestAdminem(profile) ? <AdminPanel /> : <DashboardView
+        return mozeZatwierdzacKonta(profile) ? <AdminPanel /> : <DashboardView
           onNewPatientClick={() => setIsNewPatientModalOpen(true)}
           onNewVisitClick={() => setIsNewVisitModalOpen(true)}
         />;

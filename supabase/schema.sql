@@ -13,8 +13,8 @@
 --      Jeśli konto admina powstało PRZED uruchomieniem skryptu,
 --      uruchom skrypt jeszcze raz: sekcja na końcu uzupełni profil
 --      i nada rolę admin po adresie e-mail.
---   3. Dietetycy rejestrują się sami (status pending) — admin
---      zatwierdza ich w Panelu admina. Pacjenci są aktywni od razu.
+--   3. Pacjenci i dietetycy rejestrują się sami (status pending) —
+--      zatwierdza ich administrator lub aktywny dietetyk.
 --
 -- Model: kolumny kluczy (dietetyk_id / patient_id / user_id / email /
 -- owner_id) służą RLS, a cała karta encji z UI siedzi w `data jsonb`.
@@ -154,12 +154,12 @@ $$;
 
 -- Czy bieżący użytkownik jest pacjentem z tej karty.
 create or replace function public.is_patient_of(p_patient_id uuid)
-returns boolean
-language sql stable security definer set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1 from public.patients
-    where id = p_patient_id and user_id = auth.uid()
+    select 1 from public.patients pt
+    join public.profiles pr on pr.id = pt.user_id
+    where pt.id = p_patient_id and pt.user_id = auth.uid()
+      and pr.rola = 'pacjent' and pr.status = 'active'
   );
 $$;
 
@@ -192,13 +192,10 @@ create policy profiles_update on public.profiles
 -- patients: admin wszystko; aktywny dietetyk tylko swoi pacjenci;
 -- pacjent tylko karta powiązana z jego kontem (odczyt).
 drop policy if exists patients_select on public.patients;
-create policy patients_select on public.patients
-  for select to authenticated
-  using (
-    public.is_admin()
-    or (public.is_active_dietitian() and dietetyk_id = auth.uid())
-    or user_id = auth.uid()
-  );
+create policy patients_select on public.patients for select to authenticated
+using (public.is_admin()
+  or (public.is_active_dietitian() and dietetyk_id = auth.uid())
+  or public.is_patient_of(id));
 
 drop policy if exists patients_insert on public.patients;
 create policy patients_insert on public.patients
@@ -387,37 +384,23 @@ as $$
 $$;
 
 -- Po rejestracji: profil z user_metadata (rola/imie z formularza).
--- pacjent -> active, dietetyk -> pending; roli admin nie da się wybrać —
+-- pacjent i dietetyk -> pending (zatwierdza admin lub aktywny dietetyk); roli admin nie da się wybrać —
 -- dostaje ją wyłącznie konto administratora (po adresie e-mail).
 create or replace function public.handle_new_user()
-returns trigger
-language plpgsql security definer set search_path = public
-as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 declare
-  v_rola   text := coalesce(new.raw_user_meta_data ->> 'rola', 'pacjent');
-  v_status text;
+  v_rola text := coalesce(new.raw_user_meta_data ->> 'rola', 'pacjent');
+  v_status text := 'pending';
 begin
   if lower(new.email) = 'l.walesiuk@gmail.com' then
-    v_rola := 'admin';
-    v_status := 'active';
-  elsif v_rola = 'dietetyk' then
-    v_status := 'pending';
-  else
+    v_rola := 'admin'; v_status := 'active';
+  elsif v_rola <> 'dietetyk' then
     v_rola := 'pacjent';
-    v_status := 'active';
   end if;
-
   insert into public.profiles (id, email, rola, status, imie)
   values (new.id, lower(new.email), v_rola, v_status,
           nullif(new.raw_user_meta_data ->> 'imie', ''))
   on conflict (id) do nothing;
-
-  -- Kartę pacjenta łączymy dopiero, gdy e-mail jest potwierdzony
-  -- (przy wyłączonym potwierdzaniu Supabase potwierdza od razu).
-  if new.email_confirmed_at is not null and v_rola = 'pacjent' then
-    perform public.link_patient_cards(new.id, new.email);
-  end if;
-
   return new;
 end;
 $$;
@@ -430,13 +413,11 @@ create trigger on_auth_user_created
 -- Potwierdzenie e-maila po rejestracji -> dopiero wtedy łączymy kartę,
 -- żeby nikt nie przejął cudzej karty, rejestrując się na cudzy adres.
 create or replace function public.handle_user_confirmed()
-returns trigger
-language plpgsql security definer set search_path = public
-as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if old.email_confirmed_at is null and new.email_confirmed_at is not null then
     if exists (select 1 from public.profiles
-               where id = new.id and rola = 'pacjent') then
+               where id = new.id and rola = 'pacjent' and status = 'active') then
       perform public.link_patient_cards(new.id, new.email);
     end if;
   end if;
@@ -453,17 +434,15 @@ create trigger on_auth_user_confirmed
 -- który ma już konto -> powiąż od razu. Zmiana e-maila karty na inny
 -- przepina powiązanie (albo je zdejmuje, gdy konto nie istnieje).
 create or replace function public.handle_patient_card_link()
-returns trigger
-language plpgsql security definer set search_path = public
-as $$
-declare
-  v_user_id uuid;
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_user_id uuid;
 begin
   if new.email is not null and btrim(new.email) <> '' then
     new.email := lower(btrim(new.email));
-    select id into v_user_id
-      from public.profiles
-     where lower(email) = new.email and rola = 'pacjent'
+    select pr.id into v_user_id
+      from public.profiles pr join auth.users u on u.id = pr.id
+     where lower(pr.email) = new.email and pr.rola = 'pacjent'
+       and pr.status = 'active' and u.email_confirmed_at is not null
      limit 1;
     if v_user_id is not null then
       new.user_id := v_user_id;
@@ -479,6 +458,72 @@ drop trigger if exists patients_link_account on public.patients;
 create trigger patients_link_account
   before insert or update of email on public.patients
   for each row execute function public.handle_patient_card_link();
+
+-- Zatwierdzanie kont (admin lub aktywny dietetyk)
+-- Lista oczekujacych dla admina i aktywnych dietetykow.
+create or replace function public.list_pending_profiles()
+returns table (id uuid, email text, rola text, status text, imie text, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_active_dietitian() then
+    raise exception 'Brak uprawnien do zatwierdzania kont.' using errcode = '42501';
+  end if;
+  return query select p.id, p.email, p.rola, p.status, p.imie, p.created_at
+    from public.profiles p
+   where p.status = 'pending' and p.rola <> 'admin'
+   order by p.created_at asc;
+end;
+$$;
+
+-- Zatwierdzenie konta: admin lub aktywny dietetyk, nigdy samego siebie.
+create or replace function public.approve_profile(profile_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_email text; v_rola text; v_confirmed timestamptz;
+begin
+  if not public.is_active_dietitian() then
+    raise exception 'Brak uprawnien do zatwierdzania kont.' using errcode = '42501';
+  end if;
+  if profile_id = auth.uid() then
+    raise exception 'Nie mozesz zatwierdzic wlasnego konta.' using errcode = '42501';
+  end if;
+  select p.email, p.rola, u.email_confirmed_at into v_email, v_rola, v_confirmed
+    from public.profiles p join auth.users u on u.id = p.id
+   where p.id = profile_id and p.status = 'pending' and p.rola <> 'admin';
+  if not found then
+    raise exception 'Nie ma takiego oczekujacego konta.' using errcode = 'P0002';
+  end if;
+  update public.profiles set status = 'active' where id = profile_id;
+  if v_rola = 'pacjent' and v_confirmed is not null then
+    perform public.link_patient_cards(profile_id, v_email);
+  end if;
+end;
+$$;
+
+-- Odrzucenie konta: tylko administrator (usuwa profil; konto logowania
+-- zostaje w Auth, ale bez profilu nie ma dostepu do aplikacji).
+create or replace function public.reject_profile(profile_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Tylko administrator moze odrzucic konto.' using errcode = '42501';
+  end if;
+  if profile_id = auth.uid() then
+    raise exception 'Nie mozesz odrzucic wlasnego konta.' using errcode = '42501';
+  end if;
+  delete from public.profiles
+   where id = profile_id and status = 'pending' and rola <> 'admin';
+  if not found then
+    raise exception 'Nie ma takiego oczekujacego konta.' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+revoke execute on function public.list_pending_profiles() from public;
+revoke execute on function public.approve_profile(uuid) from public;
+revoke execute on function public.reject_profile(uuid) from public;
+grant execute on function public.list_pending_profiles() to authenticated;
+grant execute on function public.approve_profile(uuid) to authenticated;
+grant execute on function public.reject_profile(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Seed: wspólna baza produktów (75 pozycji z seedData)
@@ -575,8 +620,7 @@ select u.id,
             when u.raw_user_meta_data ->> 'rola' = 'dietetyk' then 'dietetyk'
             else 'pacjent' end,
        case when lower(u.email) = 'l.walesiuk@gmail.com' then 'active'
-            when u.raw_user_meta_data ->> 'rola' = 'dietetyk' then 'pending'
-            else 'active' end,
+            else 'pending' end,
        nullif(u.raw_user_meta_data ->> 'imie', '')
   from auth.users u
  where u.email is not null

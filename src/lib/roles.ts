@@ -15,7 +15,7 @@ export type WidokGlowny = 'gabinet' | 'pacjent' | 'oczekiwanie' | 'brak-profilu'
 
 export function widokDlaProfilu(profile: ProfileLike | null | undefined): WidokGlowny {
   if (!profile) return 'brak-profilu';
-  // Dietetyk (i każdy inny) ze statusem pending czeka na zatwierdzenie.
+  // Pacjent i dietetyk ze statusem pending czekają na zatwierdzenie.
   if (profile.status !== 'active') return 'oczekiwanie';
   if (profile.rola === 'pacjent') return 'pacjent';
   // admin = główny dietetyk: widzi gabinet (plus panel admina).
@@ -28,17 +28,19 @@ export const jestAdminem = (p: ProfileLike | null | undefined): boolean =>
 export const jestAktywnymDietetykiem = (p: ProfileLike | null | undefined): boolean =>
   !!p && (p.rola === 'dietetyk' || p.rola === 'admin') && p.status === 'active';
 
+export const mozeZatwierdzacKonta = jestAktywnymDietetykiem;
+
 export const jestPacjentem = (p: ProfileLike | null | undefined): boolean =>
   !!p && p.rola === 'pacjent' && p.status === 'active';
 
 /**
  * Status nadawany przy rejestracji (lustro triggera w schema.sql):
- * pacjent aktywny od razu, dietetyk czeka na zatwierdzenie admina.
- * Roli admin nie da się wybrać przy rejestracji.
+ * pacjent i dietetyk czekają na zatwierdzenie przez administratora
+ * lub aktywnego dietetyka. Roli admin nie da się wybrać przy rejestracji.
  */
 export function statusPoRejestracji(wybranaRola: string): { rola: Rola; status: StatusKonta } {
   if (wybranaRola === 'dietetyk') return { rola: 'dietetyk', status: 'pending' };
-  return { rola: 'pacjent', status: 'active' };
+  return { rola: 'pacjent', status: 'pending' };
 }
 
 export const etykietaRoli = (rola: Rola): string =>

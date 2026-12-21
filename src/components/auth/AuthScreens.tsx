@@ -48,7 +48,7 @@ export const NoDatabaseScreen: React.FC = () => (
   </Shell>
 );
 
-/** Dietetyk po rejestracji czeka na zatwierdzenie przez administratora. */
+/** Pacjent/dietetyk po rejestracji czeka na zatwierdzenie konta. */
 export const PendingScreen: React.FC = () => {
   const { profile, signOut, refreshProfile } = useAuth();
   return (
@@ -57,9 +57,10 @@ export const PendingScreen: React.FC = () => {
         <Hourglass className="w-5 h-5" /> Konto oczekuje na zatwierdzenie
       </div>
       <p className="text-sm text-slate-600 leading-relaxed mb-4">
-        Konto dietetyka <strong>{profile?.email}</strong> zostało utworzone, ale dostęp do gabinetu
-        wymaga zatwierdzenia przez administratora. Po zatwierdzeniu odśwież status lub zaloguj się
-        ponownie.
+        Konto {profile?.rola === 'dietetyk' ? 'dietetyka' : 'pacjenta'}{' '}
+        <strong>{profile?.email}</strong> zostało utworzone i adres e-mail jest potwierdzony, ale
+        dostęp wymaga jeszcze zatwierdzenia przez administratora lub dietetyka gabinetu. Po
+        zatwierdzeniu odśwież status lub zaloguj się ponownie.
       </p>
       <div className="space-y-2">
         <button onClick={refreshProfile} className={btnCls}>
@@ -133,14 +134,11 @@ export const AuthScreen: React.FC = () => {
         setError(err);
       } else if (needsEmailConfirmation) {
         setInfo(
-          'Konto utworzone. Potwierdź adres e-mail, klikając link wysłany na Twoją skrzynkę, a potem zaloguj się.' +
-            (rola === 'dietetyk'
-              ? ' Konto dietetyka będzie dodatkowo wymagało zatwierdzenia przez administratora.'
-              : ''),
+          'Konto utworzone. Potwierdź adres e-mail, klikając link wysłany na Twoją skrzynkę, a potem zaloguj się. Konto będzie dodatkowo wymagało zatwierdzenia przez administratora lub dietetyka gabinetu.',
         );
         setMode('login');
-      } else if (rola === 'dietetyk') {
-        setInfo('Konto utworzone — czeka na zatwierdzenie przez administratora.');
+      } else {
+        setInfo('Konto utworzone — czeka na zatwierdzenie przez administratora lub dietetyka.');
       }
     }
     setBusy(false);
@@ -194,8 +192,8 @@ export const AuthScreen: React.FC = () => {
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
               {rola === 'pacjent'
-                ? 'Konto pacjenta jest aktywne od razu. Użyj tego samego adresu e-mail, który podałeś dietetykowi — dzięki temu aplikacja połączy konto z Twoją kartą pacjenta.'
-                : 'Konto dietetyka wymaga zatwierdzenia przez administratora gabinetu.'}
+                ? 'Użyj tego samego adresu e-mail, który podałeś dietetykowi — po zatwierdzeniu konta aplikacja połączy je z Twoją kartą pacjenta. Konto wymaga zatwierdzenia przez administratora lub dietetyka.'
+                : 'Konto dietetyka wymaga zatwierdzenia przez administratora lub innego dietetyka gabinetu.'}
             </p>
             <input
               className={inputCls}

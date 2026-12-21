@@ -102,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       email: email.trim().toLowerCase(),
       password,
       // Trigger handle_new_user czyta te metadane i tworzy profil:
-      // pacjent -> active, dietetyk -> pending (zatwierdza admin).
+      // pacjent i dietetyk -> pending (zatwierdza admin lub aktywny dietetyk).
       options: { data: { imie: imie.trim(), rola } },
     });
     if (error) return { error: tlumaczBladAuth(error.message), needsEmailConfirmation: false };
