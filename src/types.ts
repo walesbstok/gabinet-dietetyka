@@ -139,7 +139,7 @@ export interface MacroTotals {
   carbs: number;
 }
 
-export type ActiveTab = 'dashboard' | 'patients' | 'meal_plans' | 'products' | 'calendar' | 'shopping' | 'admin';
+export type ActiveTab = 'dashboard' | 'patients' | 'meal_plans' | 'products' | 'calendar' | 'shopping' | 'admin' | 'profil';
 
 // Konto / rola (tabela public.profiles w Supabase)
 export type Rola = 'admin' | 'dietetyk' | 'pacjent';
@@ -151,5 +151,13 @@ export interface Profile {
   rola: Rola;
   status: StatusKonta;
   imie: string | null;
+  nazwisko?: string | null;
+  telefon?: string | null;
+  /** tytuł/specjalizacja (dietetyk/admin) */
+  tytul?: string | null;
+  /** krótki opis (dietetyk/admin) */
+  opis?: string | null;
+  /** zdjęcie profilowe: skompresowany data URI (max 256 px) */
+  avatar?: string | null;
   created_at?: string;
 }

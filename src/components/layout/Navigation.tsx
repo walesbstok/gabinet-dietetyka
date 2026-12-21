@@ -10,12 +10,14 @@ import {
   Menu, 
   X, 
   ShieldCheck,
+  UserRound,
   LogOut
 } from 'lucide-react';
 import { useDiet } from '../../context/DietContext';
 import { ActiveTab } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { jestAdminem, mozeZatwierdzacKonta, etykietaRoli } from '../../lib/roles';
+import { Avatar, pelnaNazwa } from '../profile/Avatar';
 
 export const Navigation: React.FC = () => {
   const { 
@@ -42,6 +44,7 @@ export const Navigation: React.FC = () => {
     { id: 'products', label: 'Baza produktów', icon: Apple },
     { id: 'calendar', label: 'Kalendarz wizyt', icon: CalendarIcon, badge: todayVisitsCount > 0 ? todayVisitsCount : undefined },
     { id: 'shopping', label: 'Lista zakupów', icon: ShoppingCart },
+    { id: 'profil', label: 'Mój profil', icon: UserRound },
     ...(mozeZatwierdzacKonta(profile)
       ? [{ id: 'admin' as ActiveTab, label: jestAdminem(profile) ? 'Panel admina' : 'Zatwierdzanie kont', icon: ShieldCheck }]
       : []),
@@ -123,10 +126,13 @@ export const Navigation: React.FC = () => {
 
         {/* Zalogowany użytkownik */}
         <div className="p-4 border-t border-slate-800 bg-slate-900/90 text-xs text-slate-400 space-y-2">
-          <div className="text-center">
-            <div className="text-slate-200 font-medium truncate">{profile?.imie || profile?.email}</div>
-            <div>{profile ? etykietaRoli(profile.rola) : ''}</div>
-          </div>
+          <button onClick={() => handleNavClick('profil')} className="w-full flex items-center gap-2.5 text-left rounded-lg px-1 py-1 hover:bg-slate-800/60">
+            <Avatar profile={profile} size={36} />
+            <span className="min-w-0">
+              <span className="block text-slate-200 font-medium truncate">{pelnaNazwa(profile)}</span>
+              <span className="block">{profile ? etykietaRoli(profile.rola) : ''}{profile?.tytul ? ` • ${profile.tytul}` : ''}</span>
+            </span>
+          </button>
           <button
             onClick={signOut}
             className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-slate-100 transition-colors border border-slate-700/50"
@@ -203,9 +209,9 @@ export const Navigation: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-slate-800">
-            <div className="text-xs text-slate-400 text-center mb-2">
-              {profile?.imie || profile?.email}
-              {profile ? ` • ${etykietaRoli(profile.rola)}` : ''}
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mb-2">
+              <Avatar profile={profile} size={28} />
+              <span>{pelnaNazwa(profile)}{profile ? ` • ${etykietaRoli(profile.rola)}` : ''}</span>
             </div>
             <button
               onClick={signOut}

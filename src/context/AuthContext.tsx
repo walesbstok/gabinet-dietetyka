@@ -32,11 +32,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchProfile = useCallback(async (userId: string) => {
     if (!supabase) return;
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('profiles')
-      .select('id, email, rola, status, imie, created_at')
+      .select('id, email, rola, status, imie, nazwisko, telefon, tytul, opis, avatar, created_at')
       .eq('id', userId)
       .maybeSingle();
+    if (error) {
+      // Baza sprzed supabase/profile.sql (brak kolumn profilu) — pobierz podstawę,
+      // żeby aplikacja działała do czasu wklejenia SQL.
+      ({ data, error } = await supabase
+        .from('profiles')
+        .select('id, email, rola, status, imie, created_at')
+        .eq('id', userId)
+        .maybeSingle());
+    }
     if (error) {
       setProfile(null);
       setProfileError(

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import type { Profile, Rola, StatusKonta } from '../../types';
 import { etykietaRoli, jestAdminem } from '../../lib/roles';
+import { Avatar, pelnaNazwa } from '../profile/Avatar';
 
 /**
  * Zatwierdzanie kont pacjentów i dietetyków: administrator widzi pełny
@@ -21,12 +22,19 @@ export const AdminPanel: React.FC = () => {
   const load = useCallback(async () => {
     if (!supabase) return;
     setLoading(true);
-    const { data, error: err } = admin
+    let { data, error: err } = admin
       ? await supabase
           .from('profiles')
-          .select('id, email, rola, status, imie, created_at')
+          .select('id, email, rola, status, imie, nazwisko, telefon, tytul, opis, avatar, created_at')
           .order('created_at', { ascending: true })
       : await supabase.rpc('list_pending_profiles');
+    if (err && admin) {
+      // Baza sprzed supabase/profile.sql — pobierz podstawowe kolumny.
+      ({ data, error: err } = await supabase
+        .from('profiles')
+        .select('id, email, rola, status, imie, created_at')
+        .order('created_at', { ascending: true }));
+    }
     if (err) setError(err.message);
     else {
       setError(null);
@@ -99,10 +107,14 @@ export const AdminPanel: React.FC = () => {
                 key={p.id}
                 className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-amber-100 px-4 py-3"
               >
-                <div>
-                  <div className="font-medium text-slate-900">{p.imie || '—'}</div>
-                  <div className="text-xs text-slate-500">
-                    {p.email} • {etykietaRoli(p.rola)}{p.created_at ? ` • ${new Date(p.created_at).toLocaleDateString('pl-PL')}` : ''}
+                <div className="flex items-center gap-3 min-w-0">
+                  <Avatar profile={p} size={44} />
+                  <div className="min-w-0">
+                    <div className="font-medium text-slate-900">{pelnaNazwa(p)}</div>
+                    <div className="text-xs text-slate-500">
+                      {p.email} • {etykietaRoli(p.rola)}{p.telefon ? ` • ${p.telefon}` : ''}{p.created_at ? ` • ${new Date(p.created_at).toLocaleDateString('pl-PL')}` : ''}
+                    </div>
+                    {p.tytul && <div className="text-xs text-slate-500">{p.tytul}</div>}
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -159,11 +171,16 @@ export const AdminPanel: React.FC = () => {
               profiles.map(p => (
                 <tr key={p.id} className="border-b border-slate-50 last:border-0">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">
-                      {p.imie || '—'}
-                      {p.id === me?.id && <span className="text-emerald-600 text-xs"> (Ty)</span>}
+                    <div className="flex items-center gap-2.5">
+                      <Avatar profile={p} size={36} />
+                      <div>
+                        <div className="font-medium text-slate-900">
+                          {pelnaNazwa(p)}
+                          {p.id === me?.id && <span className="text-emerald-600 text-xs"> (Ty)</span>}
+                        </div>
+                        <div className="text-xs text-slate-500">{p.email}{p.telefon ? ` • ${p.telefon}` : ''}</div>
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-500">{p.email}</div>
                   </td>
                   <td className="px-4 py-3">
                     <select

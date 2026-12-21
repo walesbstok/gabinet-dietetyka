@@ -18,6 +18,7 @@ import { CalendarView } from './components/calendar/CalendarView';
 import { ShoppingListView } from './components/shopping/ShoppingListView';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { PatientView } from './components/patient/PatientView';
+import { MyProfile } from './components/profile/MyProfile';
 import { PatientFormModal } from './components/patients/PatientFormModal';
 import { VisitModal } from './components/calendar/VisitModal';
 import { AlertTriangle, X } from 'lucide-react';
@@ -41,6 +42,8 @@ const GabinetContent: React.FC = () => {
         return <CalendarView />;
       case 'shopping':
         return <ShoppingListView />;
+      case 'profil':
+        return <MyProfile />;
       case 'admin':
         return mozeZatwierdzacKonta(profile) ? <AdminPanel /> : <DashboardView
           onNewPatientClick={() => setIsNewPatientModalOpen(true)}

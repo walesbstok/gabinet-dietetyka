@@ -15,7 +15,7 @@ kluczy API w kodzie.
 |---|---|---|
 | **Administrator** (główny dietetyk) | konto `l.walesiuk@gmail.com` — rola nadawana automatycznie po adresie e-mail | wszystko + Panel admina + widoki dietetyka |
 | **Dietetyk** | rejestracja „Jestem dietetykiem" → status *pending* | po zatwierdzeniu przez administratora lub innego aktywnego dietetyka: tylko **swoich** pacjentów i ich dane, wspólną bazę produktów + własne produkty |
-| **Pacjent** | rejestracja „Jestem pacjentem" → status *pending* | po zatwierdzeniu przez administratora lub dietetyka: tylko własną kartę: jadłospis, pomiary (+ dodawanie wagi), wizyty |
+| **Pacjent** | rejestracja „Jestem pacjentem" → status *pending* | po zatwierdzeniu przez administratora lub dietetyka: bogatą własną kartę (jak w oryginale): dane i cel, BMI/PPM/CPM, postęp do wagi docelowej, alergie/wywiad/makro, jadłospisy z listą zakupów, pomiary z wykresem i obwodami (+ dodawanie), wizyty |
 
 Każde nowe konto (pacjenta i dietetyka) poza potwierdzeniem e-maila wymaga
 zatwierdzenia przez administratora lub aktywnego dietetyka — do tego czasu
@@ -27,6 +27,20 @@ może też odrzucić oczekujące konto (`reject_profile()`). Użytkownik nie mo�
 sam zmienić swojej roli — pilnuje tego RLS w bazie, nie tylko interfejs.
 Istniejący projekt aktualizuje plik `supabase/zatwierdzanie.sql` (jeden Run
 w SQL Editorze); konta aktywne przed aktualizacją zostają aktywne.
+
+### Profile kont („Mój profil")
+
+Każda rola ma ekran **Mój profil**: imię, nazwisko, telefon i zdjęcie
+profilowe, a dietetyk/administrator dodatkowo tytuł/specjalizację i krótki
+opis. Zdjęcie jest kompresowane w przeglądarce do max 256×256 px i zapisywane
+jako data URI w `profiles.avatar` (limit 200 tys. znaków w bazie) — bez
+Supabase Storage i ręcznych kroków w panelu. Zdjęcie widać w menu, na karcie
+pacjenta, na liście zatwierdzania kont i w Panelu admina. Zapis idzie przez
+funkcję `update_my_profile()` z białą listą pól: użytkownik zmienia tylko
+własny profil i nie może zmienić roli, statusu ani e-maila (bezpośredni
+update `profiles` nadal tylko administrator). Istniejący projekt aktualizuje
+plik `supabase/profile.sql` (jeden Run w SQL Editorze, idempotentny); do czasu
+wklejenia aplikacja działa na podstawowych kolumnach profilu.
 
 ### Powiązanie pacjent ↔ dietetyk
 
@@ -118,6 +132,7 @@ src/
   components/…           widoki: gabinet, panel admina, widok pacjenta
 supabase/schema.sql      tabele, RLS, triggery, seed produktów
 supabase/zatwierdzanie.sql  aktualizacja istniejącego projektu: zatwierdzanie kont
+supabase/profile.sql        aktualizacja istniejącego projektu: profile kont ze zdjęciem
 ```
 
 **Model danych:** `profiles` (konto, rola, status), `patients`
