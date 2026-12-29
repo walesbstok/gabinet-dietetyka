@@ -2,7 +2,7 @@
    Cache'uje TYLKO pliki aplikacji (shell + statyczne assety z tego samego
    origin). Dane z Supabase (inny origin) i żądania nie-GET zawsze idą
    do sieci i nigdy nie trafiają do cache. */
-const CACHE = 'gabinet-v1';
+const CACHE = 'gabinet-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon.svg', './icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
