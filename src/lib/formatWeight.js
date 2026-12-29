@@ -1,11 +1,5 @@
 /**
- * Formatuje wagę do wyświetlenia: zaokrąglenie do dwóch miejsc po przecinku
- * i polski separator dziesiętny. Tylko prezentacja — zapisane wartości
- * i obliczenia zachowują pełną precyzję.
+ * Zgodność wsteczna: formatowanie wagi jest szczególnym przypadkiem
+ * formatowania pomiarów. Nowy kod powinien używać formatMeasure.
  */
-export function formatWeight(value) {
-  if (value === null || value === undefined || value === '') return '—';
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '—';
-  return n.toFixed(2).replace('.', ',');
-}
+export { formatMeasure as formatWeight } from './formatMeasure.js';

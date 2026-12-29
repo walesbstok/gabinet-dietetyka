@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Measurement } from '../../types';
 import { formatDatePL } from '../../utils/nutrition';
-import { formatWeight } from '../../lib/formatWeight.js';
+import { formatMeasure } from '../../lib/formatMeasure.js';
 import { TrendingDown, TrendingUp, Minus } from 'lucide-react';
 
 interface WeightChartProps {
@@ -27,12 +27,12 @@ export const WeightChart: React.FC<WeightChartProps> = ({ measurements, targetWe
       <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
         <div>
           <span className="text-xs text-slate-500">Pierwszy pomiar ({formatDatePL(single.date)})</span>
-          <div className="text-xl font-bold text-slate-900 mt-0.5">{formatWeight(single.weight)} kg</div>
+          <div className="text-xl font-bold text-slate-900 mt-0.5">{formatMeasure(single.weight)} kg</div>
         </div>
         {targetWeight && (
           <div className="text-right">
             <span className="text-xs text-slate-500">Waga docelowa</span>
-            <div className="text-xl font-bold text-emerald-600 mt-0.5">{formatWeight(targetWeight)} kg</div>
+            <div className="text-xl font-bold text-emerald-600 mt-0.5">{formatMeasure(targetWeight)} kg</div>
           </div>
         )}
       </div>
@@ -90,12 +90,12 @@ export const WeightChart: React.FC<WeightChartProps> = ({ measurements, targetWe
             {delta < 0 ? (
               <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded flex items-center gap-1 border border-emerald-200">
                 <TrendingDown className="w-3.5 h-3.5" />
-                {formatWeight(delta)} kg
+                {formatMeasure(delta)} kg
               </span>
             ) : delta > 0 ? (
               <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1 border border-amber-200">
                 <TrendingUp className="w-3.5 h-3.5" />
-                +{formatWeight(delta)} kg
+                +{formatMeasure(delta)} kg
               </span>
             ) : (
               <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded flex items-center gap-1">
@@ -108,9 +108,9 @@ export const WeightChart: React.FC<WeightChartProps> = ({ measurements, targetWe
 
         {targetWeight && (
           <div className="text-slate-500 font-medium">
-            Cel: <span className="font-bold text-slate-800">{formatWeight(targetWeight)} kg</span>
+            Cel: <span className="font-bold text-slate-800">{formatMeasure(targetWeight)} kg</span>
             <span className="text-slate-400 ml-1">
-              ({lastWeight > targetWeight ? `pozostało ${formatWeight(lastWeight - targetWeight)} kg` : 'Osiągnięto!'})
+              ({lastWeight > targetWeight ? `pozostało ${formatMeasure(lastWeight - targetWeight)} kg` : 'Osiągnięto!'})
             </span>
           </div>
         )}
@@ -147,7 +147,7 @@ export const WeightChart: React.FC<WeightChartProps> = ({ measurements, targetWe
                 textAnchor="end"
                 className="text-[10px] fill-slate-500 font-medium"
               >
-                {formatWeight(tickVal)}
+                {formatMeasure(tickVal)}
               </text>
             </g>
           ))}
@@ -170,7 +170,7 @@ export const WeightChart: React.FC<WeightChartProps> = ({ measurements, targetWe
                 textAnchor="start"
                 className="text-[9px] fill-emerald-700 font-bold"
               >
-                Cel {formatWeight(targetWeight)}
+                Cel {formatMeasure(targetWeight)}
               </text>
             </g>
           )}
@@ -223,12 +223,18 @@ export const WeightChart: React.FC<WeightChartProps> = ({ measurements, targetWe
             className="absolute top-2 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs shadow-lg pointer-events-none flex items-center gap-2 z-10"
           >
             <span className="font-semibold">{formatDatePL(points[hoveredIdx].date)}:</span>
-            <span className="font-bold text-emerald-400">{formatWeight(points[hoveredIdx].weight)} kg</span>
+            <span className="font-bold text-emerald-400">{formatMeasure(points[hoveredIdx].weight)} kg</span>
             {points[hoveredIdx].waist && (
-              <span className="text-slate-300">| Talia: {points[hoveredIdx].waist} cm</span>
+              <span className="text-slate-300">| Talia: {formatMeasure(points[hoveredIdx].waist)} cm</span>
             )}
             {points[hoveredIdx].hips && (
-              <span className="text-slate-300">| Biodra: {points[hoveredIdx].hips} cm</span>
+              <span className="text-slate-300">| Biodra: {formatMeasure(points[hoveredIdx].hips)} cm</span>
+            )}
+            {points[hoveredIdx].chest && (
+              <span className="text-slate-300">| Klatka: {formatMeasure(points[hoveredIdx].chest)} cm</span>
+            )}
+            {points[hoveredIdx].biceps && (
+              <span className="text-slate-300">| Biceps: {formatMeasure(points[hoveredIdx].biceps)} cm</span>
             )}
           </div>
         )}

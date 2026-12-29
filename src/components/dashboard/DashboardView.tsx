@@ -16,7 +16,7 @@ import {
 import { useDiet } from '../../context/DietContext';
 import { useAuth } from '../../context/AuthContext';
 import { formatDatePL, calculateBMI } from '../../utils/nutrition';
-import { formatWeight } from '../../lib/formatWeight.js';
+import { formatMeasure } from '../../lib/formatMeasure.js';
 import { Visit } from '../../types';
 
 export const DashboardView: React.FC<{ 
@@ -335,10 +335,10 @@ export const DashboardView: React.FC<{
                         </span>
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                        <span>{formatWeight(p.startingWeight)} kg ({p.height} cm)</span>
+                        <span>{formatMeasure(p.startingWeight)} kg ({formatMeasure(p.height)} cm)</span>
                         <span>•</span>
                         <span className={`text-[11px] font-medium ${bmiInfo.color.split(' ')[0]}`}>
-                          BMI {bmiInfo.bmi}
+                          BMI {formatMeasure(bmiInfo.bmi)}
                         </span>
                       </div>
                     </div>

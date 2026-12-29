@@ -24,10 +24,11 @@ import {
 import { useDiet } from '../../context/DietContext';
 import { Patient, PatientGoal, PatientStatus } from '../../types';
 import { calculateBMI, calculateBMR, calculateCPM, formatDatePL, patientAge } from '../../utils/nutrition';
-import { formatWeight } from '../../lib/formatWeight.js';
+import { formatMeasure } from '../../lib/formatMeasure.js';
 import { WeightChart } from './WeightChart';
 import { PatientFormModal } from './PatientFormModal';
 import { MeasurementModal } from './MeasurementModal';
+import { MeasurementDetails } from './MeasurementDetails';
 
 export const PatientsView: React.FC = () => {
   const { 
@@ -223,10 +224,10 @@ export const PatientsView: React.FC = () => {
                                 {p.goal ? goalLabels[p.goal] : 'Cel do uzupełnienia'}
                               </div>
                               <div className="text-xs text-slate-600 mt-1">
-                                <span className="font-semibold text-slate-900">{formatWeight(curW)} kg</span>
-                                <span className="text-slate-400"> ({p.height} cm)</span>
+                                <span className="font-semibold text-slate-900">{formatMeasure(curW)} kg</span>
+                                <span className="text-slate-400"> ({formatMeasure(p.height)} cm)</span>
                                 <span className={`ml-2 text-[11px] font-medium ${bmi.color.split(' ')[0]}`}>
-                                  BMI {bmi.bmi}
+                                  BMI {formatMeasure(bmi.bmi)}
                                 </span>
                               </div>
                             </td>
@@ -306,7 +307,7 @@ export const PatientsView: React.FC = () => {
                           <div className="text-xs text-slate-600 flex items-center gap-2">
                             <span className="font-semibold text-emerald-700">{p.goal ? goalLabels[p.goal] : 'Cel do uzupełnienia'}</span>
                             <span>•</span>
-                            <span>{formatWeight(curW)} kg ({p.height} cm)</span>
+                            <span>{formatMeasure(curW)} kg ({formatMeasure(p.height)} cm)</span>
                           </div>
 
                           {p.allergies && p.allergies.length > 0 && (
@@ -421,9 +422,9 @@ export const PatientsView: React.FC = () => {
               <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
                 <span className="text-[11px] font-medium text-slate-500 block">Aktualna waga</span>
                 <div className="text-lg font-bold text-slate-900 mt-0.5">
-                  {formatWeight(currentWeight)} kg
+                  {formatMeasure(currentWeight)} kg
                   {selectedPatient.targetWeight && (
-                    <span className="text-xs font-normal text-slate-400 ml-1">/ cel {formatWeight(selectedPatient.targetWeight)} kg</span>
+                    <span className="text-xs font-normal text-slate-400 ml-1">/ cel {formatMeasure(selectedPatient.targetWeight)} kg</span>
                   )}
                 </div>
               </div>
@@ -431,7 +432,7 @@ export const PatientsView: React.FC = () => {
               <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
                 <span className="text-[11px] font-medium text-slate-500 block">Wskaźnik BMI</span>
                 <div className="text-lg font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-                  <span>{bmiData?.bmi}</span>
+                  <span>{formatMeasure(bmiData?.bmi)}</span>
                   <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${bmiData?.color}`}>
                     {bmiData?.label}
                   </span>
@@ -441,7 +442,7 @@ export const PatientsView: React.FC = () => {
               <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
                 <span className="text-[11px] font-medium text-slate-500 block">Zapotrzebowanie PPM / CPM</span>
                 <div className="text-sm font-bold text-slate-900 mt-0.5">
-                  {bmrValue} / <span className="text-emerald-700">{cpmValue} kcal</span>
+                  {formatMeasure(bmrValue)} / <span className="text-emerald-700">{formatMeasure(cpmValue)} kcal</span>
                 </div>
               </div>
 
@@ -580,11 +581,11 @@ export const PatientsView: React.FC = () => {
               {latestMeasurement && (latestMeasurement.bodyFatPercent !== undefined || latestMeasurement.muscleMassKg !== undefined) && (
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   {[
-                    ['Tkanka tłuszczowa', latestMeasurement.bodyFatPercent !== undefined ? `${latestMeasurement.bodyFatPercent}%` : '—'],
-                    ['Masa mięśniowa', latestMeasurement.muscleMassKg !== undefined ? `${formatWeight(latestMeasurement.muscleMassKg)} kg` : '—'],
-                    ['Woda', latestMeasurement.bodyWaterKg !== undefined ? `${formatWeight(latestMeasurement.bodyWaterKg)} kg` : '—'],
-                    ['Tłuszcz trzewny', latestMeasurement.visceralFatLevel !== undefined ? `${latestMeasurement.visceralFatLevel}` : '—'],
-                    ['Wiek metaboliczny', latestMeasurement.metabolicAge !== undefined ? `${latestMeasurement.metabolicAge} lat` : '—'],
+                    ['Tkanka tłuszczowa', latestMeasurement.bodyFatPercent !== undefined ? `${formatMeasure(latestMeasurement.bodyFatPercent)}%` : '—'],
+                    ['Masa mięśniowa', latestMeasurement.muscleMassKg !== undefined ? `${formatMeasure(latestMeasurement.muscleMassKg)} kg` : '—'],
+                    ['Woda', latestMeasurement.bodyWaterKg !== undefined ? `${formatMeasure(latestMeasurement.bodyWaterKg)} kg` : '—'],
+                    ['Tłuszcz trzewny', latestMeasurement.visceralFatLevel !== undefined ? formatMeasure(latestMeasurement.visceralFatLevel) : '—'],
+                    ['Wiek metaboliczny', latestMeasurement.metabolicAge !== undefined ? `${formatMeasure(latestMeasurement.metabolicAge)} lat` : '—'],
                   ].map(([label, value]) => (
                     <div key={label} className="bg-white p-3 rounded-2xl border border-slate-200/80">
                       <span className="text-[11px] font-medium text-slate-500 block">{label}</span>
@@ -592,6 +593,11 @@ export const PatientsView: React.FC = () => {
                       <span className="text-[10px] text-slate-400">ostatni pomiar {formatDatePL(latestMeasurement.date)}</span>
                     </div>
                   ))}
+                </div>
+              )}
+              {latestMeasurement && (
+                <div className="bg-white p-4 rounded-2xl border border-slate-200/80">
+                  <MeasurementDetails measurement={latestMeasurement} defaultOpen title="Wszystkie wartości ostatniego pomiaru" />
                 </div>
               )}
               {/* Chart container */}
@@ -640,6 +646,9 @@ export const PatientsView: React.FC = () => {
                           <th className="px-4 py-3">Wiek metab.</th>
                           <th className="px-4 py-3">Obwód talii</th>
                           <th className="px-4 py-3">Obwód bioder</th>
+                          <th className="px-4 py-3">Klatka</th>
+                          <th className="px-4 py-3">Biceps</th>
+                          <th className="px-4 py-3">Szczegóły</th>
                           <th className="px-4 py-3">Notatki</th>
                           <th className="px-4 py-3 text-right">Akcja</th>
                         </tr>
@@ -651,19 +660,22 @@ export const PatientsView: React.FC = () => {
                               {formatDatePL(m.date)}
                             </td>
                             <td className="px-4 py-3 font-bold text-emerald-700 text-sm">
-                              {formatWeight(m.weight)} kg
+                              {formatMeasure(m.weight)} kg
                             </td>
-                            <td className="px-4 py-3">{m.bodyFatPercent !== undefined ? `${m.bodyFatPercent}%` : '-'}</td>
-                            <td className="px-4 py-3">{m.muscleMassKg !== undefined ? formatWeight(m.muscleMassKg) : '-'}</td>
-                            <td className="px-4 py-3">{m.bodyWaterKg !== undefined ? formatWeight(m.bodyWaterKg) : '-'}</td>
-                            <td className="px-4 py-3">{m.visceralFatLevel ?? '-'}</td>
-                            <td className="px-4 py-3">{m.metabolicAge ?? '-'}</td>
+                            <td className="px-4 py-3">{m.bodyFatPercent !== undefined ? `${formatMeasure(m.bodyFatPercent)}%` : '-'}</td>
+                            <td className="px-4 py-3">{m.muscleMassKg !== undefined ? formatMeasure(m.muscleMassKg) : '-'}</td>
+                            <td className="px-4 py-3">{m.bodyWaterKg !== undefined ? formatMeasure(m.bodyWaterKg) : '-'}</td>
+                            <td className="px-4 py-3">{m.visceralFatLevel !== undefined ? formatMeasure(m.visceralFatLevel) : '-'}</td>
+                            <td className="px-4 py-3">{m.metabolicAge !== undefined ? formatMeasure(m.metabolicAge) : '-'}</td>
                             <td className="px-4 py-3">
-                              {m.waist ? `${m.waist} cm` : '-'}
+                              {m.waist ? `${formatMeasure(m.waist)} cm` : '-'}
                             </td>
                             <td className="px-4 py-3">
-                              {m.hips ? `${m.hips} cm` : '-'}
+                              {m.hips ? `${formatMeasure(m.hips)} cm` : '-'}
                             </td>
+                            <td className="px-4 py-3">{m.chest ? `${formatMeasure(m.chest)} cm` : '-'}</td>
+                            <td className="px-4 py-3">{m.biceps ? `${formatMeasure(m.biceps)} cm` : '-'}</td>
+                            <td className="px-4 py-3"><MeasurementDetails measurement={m} /></td>
                             <td className="px-4 py-3 text-slate-500 max-w-xs truncate">
                               {m.notes || '-'}
                             </td>

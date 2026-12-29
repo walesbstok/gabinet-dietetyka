@@ -6,13 +6,14 @@ import {
 import { useDiet } from '../../context/DietContext';
 import { useAuth } from '../../context/AuthContext';
 import { WeightChart } from '../patients/WeightChart';
+import { MeasurementDetails } from '../patients/MeasurementDetails';
 import { Avatar, pelnaNazwa } from '../profile/Avatar';
 import { MyProfile } from '../profile/MyProfile';
 import {
   formatDatePL, calculateBMI, calculateBMR, calculateCPM, patientAge,
   calculateDayTotals, generateShoppingListFromPlan, CATEGORY_LABELS,
 } from '../../utils/nutrition';
-import { formatWeight } from '../../lib/formatWeight.js';
+import { formatMeasure } from '../../lib/formatMeasure.js';
 import type { PatientGoal } from '../../types';
 
 const VISIT_LABELS: Record<string, string> = {
@@ -154,7 +155,7 @@ export const PatientView: React.FC = () => {
                     </span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                    <span>{patient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patientAge(patient)} lat, {patient.height} cm{patient.externalId ? ` • nr klienta ${patient.externalId}` : ''}</span>
+                    <span>{patient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patientAge(patient)} lat, {formatMeasure(patient.height)} cm{patient.externalId ? ` • nr klienta ${patient.externalId}` : ''}</span>
                     <span>W gabinecie od: {formatDatePL(patient.createdAt)}</span>
                     <span className="font-semibold text-emerald-700">{patient.goal ? GOAL_LABELS[patient.goal] : 'Cel do uzupełnienia'}</span>
                     {patient.phone && <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3" />{patient.phone}</span>}
@@ -167,23 +168,23 @@ export const PatientView: React.FC = () => {
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-[11px] font-medium text-slate-500 block">Aktualna waga</span>
                   <div className="text-lg font-bold text-slate-900">
-                    {formatWeight(currentWeight)} kg
-                    {patient.targetWeight && <span className="text-xs font-normal text-slate-400"> / cel {formatWeight(patient.targetWeight)} kg</span>}
+                    {formatMeasure(currentWeight)} kg
+                    {patient.targetWeight && <span className="text-xs font-normal text-slate-400"> / cel {formatMeasure(patient.targetWeight)} kg</span>}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    start {formatWeight(patient.startingWeight)} kg • zmiana {zmiana > 0 ? '+' : ''}{formatWeight(zmiana)} kg
+                    start {formatMeasure(patient.startingWeight)} kg • zmiana {zmiana > 0 ? '+' : ''}{formatMeasure(zmiana)} kg
                   </div>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-[11px] font-medium text-slate-500 block">Wskaźnik BMI</span>
                   <div className="text-lg font-bold text-slate-900 flex items-center gap-1.5">
-                    {bmi?.bmi}
+                    {formatMeasure(bmi?.bmi)}
                     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${bmi?.color}`}>{bmi?.label}</span>
                   </div>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-[11px] font-medium text-slate-500 block">Zapotrzebowanie PPM / CPM</span>
-                  <div className="text-base font-bold text-slate-900">{bmr} / <span className="text-emerald-700">{cpm} kcal</span></div>
+                  <div className="text-base font-bold text-slate-900">{formatMeasure(bmr)} / <span className="text-emerald-700">{formatMeasure(cpm)} kcal</span></div>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-[11px] font-medium text-slate-500 block">Cel kaloryczny diety</span>
@@ -197,7 +198,7 @@ export const PatientView: React.FC = () => {
                 <div className="mt-4">
                   <div className="flex justify-between text-xs text-slate-500 mb-1">
                     <span className="inline-flex items-center gap-1"><Target className="w-3.5 h-3.5 text-emerald-600" /> Postęp do wagi docelowej</span>
-                    <span className="font-semibold text-emerald-700">{Math.round(postep)}%</span>
+                    <span className="font-semibold text-emerald-700">{formatMeasure(postep)}%</span>
                   </div>
                   <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                     <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${postep}%` }} />
@@ -364,6 +365,11 @@ export const PatientView: React.FC = () => {
             <section className={section}>
               <h3 className={h3}><Scale className="w-5 h-5 text-emerald-600" /> Moje pomiary ({measurements.length})</h3>
               <WeightChart measurements={measurements} targetWeight={patient.targetWeight} />
+              {latest && (
+                <div className="mt-3 rounded-xl border border-slate-200 p-3">
+                  <MeasurementDetails measurement={latest} defaultOpen title="Wszystkie wartości ostatniego pomiaru" />
+                </div>
+              )}
               {measurements.length > 0 && (
                 <div className="overflow-x-auto mt-3">
                   <table className="w-full text-left text-xs text-slate-700">
@@ -374,22 +380,23 @@ export const PatientView: React.FC = () => {
                         <th className="px-3 py-2">Woda</th><th className="px-3 py-2">Trzewny</th>
                         <th className="px-3 py-2">Talia</th><th className="px-3 py-2">Biodra</th>
                         <th className="px-3 py-2">Klatka</th><th className="px-3 py-2">Biceps</th>
-                        <th className="px-3 py-2">Notatki</th>
+                        <th className="px-3 py-2">Szczegóły</th><th className="px-3 py-2">Notatki</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {[...measurements].reverse().map(m => (
                         <tr key={m.id}>
                           <td className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">{formatDatePL(m.date)}</td>
-                          <td className="px-3 py-2 font-bold text-emerald-700 whitespace-nowrap">{formatWeight(m.weight)} kg</td>
-                          <td className="px-3 py-2">{m.bodyFatPercent !== undefined ? `${m.bodyFatPercent}%` : '-'}</td>
-                          <td className="px-3 py-2">{m.muscleMassKg !== undefined ? `${formatWeight(m.muscleMassKg)} kg` : '-'}</td>
-                          <td className="px-3 py-2">{m.bodyWaterKg !== undefined ? `${formatWeight(m.bodyWaterKg)} kg` : '-'}</td>
-                          <td className="px-3 py-2">{m.visceralFatLevel ?? '-'}</td>
-                          <td className="px-3 py-2">{m.waist ? `${m.waist} cm` : '-'}</td>
-                          <td className="px-3 py-2">{m.hips ? `${m.hips} cm` : '-'}</td>
-                          <td className="px-3 py-2">{m.chest ? `${m.chest} cm` : '-'}</td>
-                          <td className="px-3 py-2">{m.biceps ? `${m.biceps} cm` : '-'}</td>
+                          <td className="px-3 py-2 font-bold text-emerald-700 whitespace-nowrap">{formatMeasure(m.weight)} kg</td>
+                          <td className="px-3 py-2">{m.bodyFatPercent !== undefined ? `${formatMeasure(m.bodyFatPercent)}%` : '-'}</td>
+                          <td className="px-3 py-2">{m.muscleMassKg !== undefined ? `${formatMeasure(m.muscleMassKg)} kg` : '-'}</td>
+                          <td className="px-3 py-2">{m.bodyWaterKg !== undefined ? `${formatMeasure(m.bodyWaterKg)} kg` : '-'}</td>
+                          <td className="px-3 py-2">{m.visceralFatLevel !== undefined ? formatMeasure(m.visceralFatLevel) : '-'}</td>
+                          <td className="px-3 py-2">{m.waist ? `${formatMeasure(m.waist)} cm` : '-'}</td>
+                          <td className="px-3 py-2">{m.hips ? `${formatMeasure(m.hips)} cm` : '-'}</td>
+                          <td className="px-3 py-2">{m.chest ? `${formatMeasure(m.chest)} cm` : '-'}</td>
+                          <td className="px-3 py-2">{m.biceps ? `${formatMeasure(m.biceps)} cm` : '-'}</td>
+                          <td className="px-3 py-2"><MeasurementDetails measurement={m} /></td>
                           <td className="px-3 py-2 text-slate-500">{m.notes || '-'}</td>
                         </tr>
                       ))}
