@@ -12,6 +12,7 @@ import {
   formatDatePL, calculateBMI, calculateBMR, calculateCPM, patientAge,
   calculateDayTotals, generateShoppingListFromPlan, CATEGORY_LABELS,
 } from '../../utils/nutrition';
+import { formatWeight } from '../../lib/formatWeight.js';
 import type { PatientGoal } from '../../types';
 
 const VISIT_LABELS: Record<string, string> = {
@@ -66,7 +67,7 @@ export const PatientView: React.FC = () => {
   const bmi = patient ? calculateBMI(currentWeight, patient.height) : null;
   const bmr = patient ? calculateBMR(currentWeight, patient.height, patientAge(patient), patient.gender) : 0;
   const cpm = bmr ? calculateCPM(bmr, 1.4) : 0;
-  const zmiana = patient ? Math.round((currentWeight - patient.startingWeight) * 10) / 10 : 0;
+  const zmiana = patient ? currentWeight - patient.startingWeight : 0;
   const postep =
     patient?.targetWeight && patient.startingWeight !== patient.targetWeight
       ? Math.min(100, Math.max(0,
@@ -166,11 +167,11 @@ export const PatientView: React.FC = () => {
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <span className="text-[11px] font-medium text-slate-500 block">Aktualna waga</span>
                   <div className="text-lg font-bold text-slate-900">
-                    {currentWeight} kg
-                    {patient.targetWeight && <span className="text-xs font-normal text-slate-400"> / cel {patient.targetWeight} kg</span>}
+                    {formatWeight(currentWeight)} kg
+                    {patient.targetWeight && <span className="text-xs font-normal text-slate-400"> / cel {formatWeight(patient.targetWeight)} kg</span>}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    start {patient.startingWeight} kg • zmiana {zmiana > 0 ? '+' : ''}{zmiana} kg
+                    start {formatWeight(patient.startingWeight)} kg • zmiana {zmiana > 0 ? '+' : ''}{formatWeight(zmiana)} kg
                   </div>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -380,10 +381,10 @@ export const PatientView: React.FC = () => {
                       {[...measurements].reverse().map(m => (
                         <tr key={m.id}>
                           <td className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">{formatDatePL(m.date)}</td>
-                          <td className="px-3 py-2 font-bold text-emerald-700 whitespace-nowrap">{m.weight} kg</td>
+                          <td className="px-3 py-2 font-bold text-emerald-700 whitespace-nowrap">{formatWeight(m.weight)} kg</td>
                           <td className="px-3 py-2">{m.bodyFatPercent !== undefined ? `${m.bodyFatPercent}%` : '-'}</td>
-                          <td className="px-3 py-2">{m.muscleMassKg !== undefined ? `${m.muscleMassKg} kg` : '-'}</td>
-                          <td className="px-3 py-2">{m.bodyWaterKg !== undefined ? `${m.bodyWaterKg} kg` : '-'}</td>
+                          <td className="px-3 py-2">{m.muscleMassKg !== undefined ? `${formatWeight(m.muscleMassKg)} kg` : '-'}</td>
+                          <td className="px-3 py-2">{m.bodyWaterKg !== undefined ? `${formatWeight(m.bodyWaterKg)} kg` : '-'}</td>
                           <td className="px-3 py-2">{m.visceralFatLevel ?? '-'}</td>
                           <td className="px-3 py-2">{m.waist ? `${m.waist} cm` : '-'}</td>
                           <td className="px-3 py-2">{m.hips ? `${m.hips} cm` : '-'}</td>
