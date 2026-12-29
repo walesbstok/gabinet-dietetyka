@@ -8,12 +8,23 @@ export interface Patient {
   lastName: string;
   createdAt: string; // ISO date string (YYYY-MM-DD)
   status: PatientStatus;
+  /** ID klienta z systemu zewnętrznego (np. GMON) — tekst, np. "1234" albo "A9999" */
+  externalId?: string;
+  /** źródło externalId, np. 'gmon' */
+  externalSource?: string;
+  /** drugi numer zewnętrzny z pliku (Nr pacjenta) — tylko informacyjnie */
+  externalNumber?: string;
+  /** data urodzenia YYYY-MM-DD; wiek liczony z niej na bieżąco */
+  birthDate?: string;
+  /** karta z importu niepełna (brak imienia/nazwiska/celu) — do uzupełnienia */
+  needsCompletion?: boolean;
+  /** wiek w latach — zapas dla starych kart bez daty urodzenia */
   age: number;
   gender: Gender;
   height: number; // cm
   startingWeight: number; // kg
   targetWeight?: number; // kg
-  goal: PatientGoal;
+  goal?: PatientGoal;
   medicalCondition?: string; // np. insulinooporność, Hashimoto
   allergies: string[]; // tagi: np. Laktoza, Gluten, Orzechy
   allergiesNote?: string; // dodatkowe notatki do wykluczeń
@@ -26,16 +37,58 @@ export interface Patient {
   targetCarbs?: number;
 }
 
+export interface MeasurementSegment {
+  fatPercent?: number;
+  fatKg?: number;
+  fatFreeMassKg?: number;
+  muscleMassKg?: number;
+  impedanceOhm?: number;
+}
+
+export interface MeasurementSegments {
+  rightLeg?: MeasurementSegment;
+  leftLeg?: MeasurementSegment;
+  rightArm?: MeasurementSegment;
+  leftArm?: MeasurementSegment;
+  trunk?: MeasurementSegment;
+}
+
 export interface Measurement {
   id: string;
   patientId: string;
   date: string; // YYYY-MM-DD
+  /** dokładny czas pomiaru ISO (data+godzina) — deduplikacja importu */
+  measuredAt?: string;
   weight: number; // kg
   waist?: number; // cm (talia)
   hips?: number; // cm (biodra)
   chest?: number; // cm (klatka piersiowa)
   biceps?: number; // cm
   notes?: string;
+  // Skład ciała (Tanita) — wszystkie pola opcjonalne, stare pomiary ich nie mają
+  heightCm?: number;
+  clothingKg?: number;
+  bmi?: number;
+  ageAtMeasurement?: number;
+  bodyFatPercent?: number;
+  bodyFatKg?: number;
+  muscleMassKg?: number;
+  visceralFatLevel?: number;
+  boneMassKg?: number;
+  fatFreeMassKg?: number;
+  bodyWaterKg?: number;
+  /** BMR z urządzenia w kJ (wartość źródłowa z pliku GMON) */
+  bmrKj?: number;
+  /** BMR przeliczone na kcal */
+  bmrKcal?: number;
+  metabolicAge?: number;
+  physiqueRating?: number;
+  impedanceOhm?: number;
+  phaseAngleDeg?: number;
+  segments?: MeasurementSegments;
+  /** źródło pomiaru, np. 'gmon-tanita' */
+  source?: string;
+  deviceModel?: string;
 }
 
 export type ProductCategory = 
@@ -139,7 +192,7 @@ export interface MacroTotals {
   carbs: number;
 }
 
-export type ActiveTab = 'dashboard' | 'patients' | 'meal_plans' | 'products' | 'calendar' | 'shopping' | 'admin' | 'profil';
+export type ActiveTab = 'dashboard' | 'patients' | 'meal_plans' | 'products' | 'calendar' | 'shopping' | 'admin' | 'profil' | 'import';
 
 // Konto / rola (tabela public.profiles w Supabase)
 export type Rola = 'admin' | 'dietetyk' | 'pacjent';

@@ -751,3 +751,23 @@ update public.patients p
    and lower(p.email) = lower(pr.email)
    and pr.rola = 'pacjent'
    and u.email_confirmed_at is not null;
+
+-- ---------------------------------------------------------------------
+-- Import GMON/Tanita (supabase/import_tanita.sql — ten sam skrypt dla
+-- istniejących projektów; tu włączony, żeby świeża instalacja miała
+-- kolumny od razu).
+-- ---------------------------------------------------------------------
+alter table public.patients add column if not exists external_source text;
+alter table public.patients add column if not exists external_id text;
+alter table public.measurements add column if not exists measured_at timestamptz;
+alter table public.measurements add column if not exists source text;
+create unique index if not exists patients_external_unique_idx
+  on public.patients (dietetyk_id, external_source, external_id)
+  where external_id is not null;
+create index if not exists patients_external_id_idx
+  on public.patients (external_id) where external_id is not null;
+create unique index if not exists measurements_dedup_idx
+  on public.measurements (patient_id, measured_at, source)
+  where source is not null and measured_at is not null;
+create index if not exists measurements_patient_time_idx
+  on public.measurements (patient_id, measured_at);

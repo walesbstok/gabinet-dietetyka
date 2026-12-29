@@ -9,7 +9,7 @@ import { WeightChart } from '../patients/WeightChart';
 import { Avatar, pelnaNazwa } from '../profile/Avatar';
 import { MyProfile } from '../profile/MyProfile';
 import {
-  formatDatePL, calculateBMI, calculateBMR, calculateCPM,
+  formatDatePL, calculateBMI, calculateBMR, calculateCPM, patientAge,
   calculateDayTotals, generateShoppingListFromPlan, CATEGORY_LABELS,
 } from '../../utils/nutrition';
 import type { PatientGoal } from '../../types';
@@ -64,7 +64,7 @@ export const PatientView: React.FC = () => {
   const latest = measurements[measurements.length - 1];
   const currentWeight = latest?.weight ?? patient?.startingWeight ?? 0;
   const bmi = patient ? calculateBMI(currentWeight, patient.height) : null;
-  const bmr = patient ? calculateBMR(currentWeight, patient.height, patient.age, patient.gender) : 0;
+  const bmr = patient ? calculateBMR(currentWeight, patient.height, patientAge(patient), patient.gender) : 0;
   const cpm = bmr ? calculateCPM(bmr, 1.4) : 0;
   const zmiana = patient ? Math.round((currentWeight - patient.startingWeight) * 10) / 10 : 0;
   const postep =
@@ -153,9 +153,9 @@ export const PatientView: React.FC = () => {
                     </span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                    <span>{patient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patient.age} lat, {patient.height} cm</span>
+                    <span>{patient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patientAge(patient)} lat, {patient.height} cm{patient.externalId ? ` • nr klienta ${patient.externalId}` : ''}</span>
                     <span>W gabinecie od: {formatDatePL(patient.createdAt)}</span>
-                    <span className="font-semibold text-emerald-700">{GOAL_LABELS[patient.goal]}</span>
+                    <span className="font-semibold text-emerald-700">{patient.goal ? GOAL_LABELS[patient.goal] : 'Cel do uzupełnienia'}</span>
                     {patient.phone && <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3" />{patient.phone}</span>}
                     {patient.email && <span className="inline-flex items-center gap-1"><Mail className="w-3 h-3" />{patient.email}</span>}
                   </p>
@@ -369,6 +369,8 @@ export const PatientView: React.FC = () => {
                     <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold">
                       <tr>
                         <th className="px-3 py-2">Data</th><th className="px-3 py-2">Waga</th>
+                        <th className="px-3 py-2">Tłuszcz %</th><th className="px-3 py-2">Mięśnie</th>
+                        <th className="px-3 py-2">Woda</th><th className="px-3 py-2">Trzewny</th>
                         <th className="px-3 py-2">Talia</th><th className="px-3 py-2">Biodra</th>
                         <th className="px-3 py-2">Klatka</th><th className="px-3 py-2">Biceps</th>
                         <th className="px-3 py-2">Notatki</th>
@@ -379,6 +381,10 @@ export const PatientView: React.FC = () => {
                         <tr key={m.id}>
                           <td className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">{formatDatePL(m.date)}</td>
                           <td className="px-3 py-2 font-bold text-emerald-700 whitespace-nowrap">{m.weight} kg</td>
+                          <td className="px-3 py-2">{m.bodyFatPercent !== undefined ? `${m.bodyFatPercent}%` : '-'}</td>
+                          <td className="px-3 py-2">{m.muscleMassKg !== undefined ? `${m.muscleMassKg} kg` : '-'}</td>
+                          <td className="px-3 py-2">{m.bodyWaterKg !== undefined ? `${m.bodyWaterKg} kg` : '-'}</td>
+                          <td className="px-3 py-2">{m.visceralFatLevel ?? '-'}</td>
                           <td className="px-3 py-2">{m.waist ? `${m.waist} cm` : '-'}</td>
                           <td className="px-3 py-2">{m.hips ? `${m.hips} cm` : '-'}</td>
                           <td className="px-3 py-2">{m.chest ? `${m.chest} cm` : '-'}</td>

@@ -1,3 +1,4 @@
+import { patientAge } from '../../utils/nutrition';
 import React, { useState, useEffect } from 'react';
 import { X, Calendar as CalendarIcon, Clock, User, DollarSign } from 'lucide-react';
 import { useDiet } from '../../context/DietContext';
@@ -101,7 +102,7 @@ export const VisitModal: React.FC<VisitModalProps> = ({
             >
               {patients.map(p => (
                 <option key={p.id} value={p.id}>
-                  {p.firstName} {p.lastName} ({p.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {p.age} lat)
+                  {p.firstName} {p.lastName} ({p.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patientAge(p)} lat)
                 </option>
               ))}
             </select>

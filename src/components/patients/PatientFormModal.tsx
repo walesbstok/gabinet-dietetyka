@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, Check, AlertCircle } from 'lucide-react';
 import { Patient, PatientGoal, PatientStatus, Gender } from '../../types';
+import { calculateAge } from '../../utils/nutrition';
 
 interface PatientFormModalProps {
   isOpen: boolean;
@@ -34,6 +35,8 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
   const [lastName, setLastName] = useState('');
   const [status, setStatus] = useState<PatientStatus>('active');
   const [age, setAge] = useState<number>(30);
+  const [birthDate, setBirthDate] = useState('');
+  const [externalId, setExternalId] = useState('');
   const [gender, setGender] = useState<Gender>('K');
   const [height, setHeight] = useState<number>(170);
   const [startingWeight, setStartingWeight] = useState<number>(70);
@@ -57,11 +60,13 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       setLastName(initialData.lastName);
       setStatus(initialData.status);
       setAge(initialData.age);
+      setBirthDate(initialData.birthDate || '');
+      setExternalId(initialData.externalId || '');
       setGender(initialData.gender);
       setHeight(initialData.height);
       setStartingWeight(initialData.startingWeight);
       setTargetWeight(initialData.targetWeight || initialData.startingWeight);
-      setGoal(initialData.goal);
+      setGoal(initialData.goal || 'reduction');
       setMedicalCondition(initialData.medicalCondition || '');
       setAllergies(initialData.allergies || []);
       setAllergiesNote(initialData.allergiesNote || '');
@@ -78,6 +83,8 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       setLastName('');
       setStatus('active');
       setAge(30);
+      setBirthDate('');
+      setExternalId('');
       setGender('K');
       setHeight(170);
       setStartingWeight(75);
@@ -122,7 +129,12 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       status,
-      age: Number(age) || 30,
+      externalId: externalId.trim() || undefined,
+      externalSource: externalId.trim() ? (initialData?.externalSource || 'gmon') : undefined,
+      externalNumber: initialData?.externalNumber,
+      birthDate: birthDate || undefined,
+      needsCompletion: initialData?.needsCompletion && (!firstName.trim() || !lastName.trim() || !birthDate) ? true : undefined,
+      age: calculateAge(birthDate) ?? (Number(age) || 30),
       gender,
       height: Number(height) || 170,
       startingWeight: Number(startingWeight) || 70,
@@ -213,6 +225,32 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Numer klienta (GMON, opcjonalnie)
+                </label>
+                <input
+                  type="text"
+                  value={externalId}
+                  onChange={e => setExternalId(e.target.value)}
+                  placeholder="np. 1234 albo A9999"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Data urodzenia (opcjonalnie)
+                </label>
+                <input
+                  type="date"
+                  value={birthDate}
+                  onChange={e => setBirthDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -246,13 +284,14 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Wiek (lata)
+                  Wiek (lata){birthDate ? ' — z daty urodzenia' : ''}
                 </label>
                 <input
                   type="number"
                   min="1"
                   max="120"
-                  value={age}
+                  disabled={!!birthDate}
+                  value={calculateAge(birthDate) ?? age}
                   onChange={e => setAge(Number(e.target.value))}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
                 />

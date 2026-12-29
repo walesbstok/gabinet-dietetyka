@@ -177,3 +177,21 @@ npm test         # testy logiki ról
 - Eksport PDF działa w przeglądarce (jsPDF) — bez zmian względem oryginału.
 - Dawne dane z localStorage (wersja jednoosobowa) nie są migrowane; aplikacja
   startuje z pustą bazą pacjentów i wspólną bazą produktów.
+
+### Import pacjentów i pomiarów GMON/Tanita
+
+Zakładka **Import GMON/Tanita** (dietetyk/admin) wczytuje eksport `.xlsx`
+(arkusze „Pacjenci” i „Pomiary”) albo `.csv` wyłącznie lokalnie w przeglądarce,
+pokazuje podgląd (nowi pacjenci/pomiary, duplikaty, błędy, ostrzeżenia) i dopiero
+po potwierdzeniu zapisuje wsadowo. Numer klienta z pliku (`ID pacjenta`, tekst —
+także alfanumeryczny) zapisuje się jako `external_id` na karcie i jest widoczny
+oraz wyszukiwalny; UUID zostaje kluczem technicznym. Pomiary Tanita (skład ciała,
+segmenty, impedancja, BMR z przeliczeniem kJ→kcal) zapisują się w pomiarze,
+a deduplikacja działa po numerze klienta oraz po (pacjent + czas pomiaru + źródło),
+więc ponowny import tego samego pliku nie dubluje danych. Pacjenci przypisywani
+są do konta importującego. Przed pierwszym importem istniejący projekt wymaga
+jednego Run pliku `supabase/import_tanita.sql` w SQL Editorze (kolumny
+`external_source/external_id`, `measured_at/source`, unikalność i indeksy;
+idempotentny) — do czasu wklejenia aplikacja działa jak dotąd, a zapis importu
+jest zablokowany z komunikatem. Pobieranie danych działa porcjami po 1000
+wierszy, więc duża baza pomiarów nie ucina się na limicie PostgREST.

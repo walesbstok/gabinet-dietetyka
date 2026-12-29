@@ -19,8 +19,7 @@ import {
   calculateMealTotals, 
   generateShoppingListFromPlan, 
   CATEGORY_LABELS, 
-  formatDatePL 
-} from '../../utils/nutrition';
+  formatDatePL, patientAge } from '../../utils/nutrition';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -199,7 +198,7 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                 </div>
                 {patient && (
                   <div className="text-slate-600 mt-1 space-y-0.5">
-                    <div>Wiek: {patient.age} lat • Płeć: {patient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'} • Wzrost: {patient.height} cm</div>
+                    <div>Wiek: {patientAge(patient)} lat • Płeć: {patient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'} • Wzrost: {patient.height} cm</div>
                     {patient.allergies && patient.allergies.length > 0 && (
                       <div className="text-rose-700 font-semibold">
                         Wykluczenia: {patient.allergies.join(', ')}

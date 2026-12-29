@@ -19,6 +19,7 @@ import { ShoppingListView } from './components/shopping/ShoppingListView';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { PatientView } from './components/patient/PatientView';
 import { MyProfile } from './components/profile/MyProfile';
+import { ImportView } from './components/import/ImportView';
 import { InstallPrompt } from './components/pwa/InstallPrompt';
 import { PatientFormModal } from './components/patients/PatientFormModal';
 import { VisitModal } from './components/calendar/VisitModal';
@@ -45,6 +46,8 @@ const GabinetContent: React.FC = () => {
         return <ShoppingListView />;
       case 'profil':
         return <MyProfile />;
+      case 'import':
+        return <ImportView />;
       case 'admin':
         return mozeZatwierdzacKonta(profile) ? <AdminPanel /> : <DashboardView
           onNewPatientClick={() => setIsNewPatientModalOpen(true)}

@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useDiet } from '../../context/DietContext';
 import { Patient, PatientGoal, PatientStatus } from '../../types';
-import { calculateBMI, calculateBMR, calculateCPM, formatDatePL } from '../../utils/nutrition';
+import { calculateBMI, calculateBMR, calculateCPM, formatDatePL, patientAge } from '../../utils/nutrition';
 import { WeightChart } from './WeightChart';
 import { PatientFormModal } from './PatientFormModal';
 import { MeasurementModal } from './MeasurementModal';
@@ -38,6 +38,7 @@ export const PatientsView: React.FC = () => {
     setSelectedPatientId,
     getPatientMeasurements,
     addMeasurement,
+    updateMeasurement,
     deleteMeasurement,
     getPatientMealPlans,
     createNewMealPlanForPatient,
@@ -55,6 +56,7 @@ export const PatientsView: React.FC = () => {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [isMeasurementModalOpen, setIsMeasurementModalOpen] = useState(false);
+  const [editingMeasurement, setEditingMeasurement] = useState<any>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const selectedPatient = patients.find(p => p.id === selectedPatientId);
@@ -64,7 +66,8 @@ export const PatientsView: React.FC = () => {
 
   // Filter patients
   const filteredPatients = patients.filter(p => {
-    const matchesSearch = `${p.firstName} ${p.lastName}`.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch = !q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q) || (p.externalId ?? '').toLowerCase().includes(q) || (p.externalNumber ?? '').toLowerCase() === q;
     const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
     const matchesGoal = goalFilter === 'all' || p.goal === goalFilter;
     return matchesSearch && matchesStatus && matchesGoal;
@@ -74,7 +77,7 @@ export const PatientsView: React.FC = () => {
   const currentWeight = latestMeasurement ? latestMeasurement.weight : selectedPatient?.startingWeight || 0;
 
   const bmiData = selectedPatient ? calculateBMI(currentWeight, selectedPatient.height) : null;
-  const bmrValue = selectedPatient ? calculateBMR(currentWeight, selectedPatient.height, selectedPatient.age, selectedPatient.gender) : 0;
+  const bmrValue = selectedPatient ? calculateBMR(currentWeight, selectedPatient.height, patientAge(selectedPatient), selectedPatient.gender) : 0;
   const cpmValue = bmrValue ? calculateCPM(bmrValue, 1.4) : 0;
 
   const goalLabels: Record<PatientGoal, string> = {
@@ -136,7 +139,7 @@ export const PatientsView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Szukaj pacjenta po imieniu lub nazwisku..."
+                placeholder="Szukaj po imieniu, nazwisku lub numerze klienta..."
                 className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
               />
             </div>
@@ -209,14 +212,14 @@ export const PatientsView: React.FC = () => {
                                 {p.firstName} {p.lastName}
                               </div>
                               <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                                <span>{p.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {p.age} lat</span>
+                                <span>{p.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patientAge(p)} lat{p.externalId ? ` • nr klienta ${p.externalId}` : ''}{p.needsCompletion ? ' • do uzupełnienia' : ''}</span>
                                 {p.phone && <span>• {p.phone}</span>}
                               </div>
                             </td>
 
                             <td className="px-4 py-4">
                               <div className="inline-block text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                {goalLabels[p.goal]}
+                                {p.goal ? goalLabels[p.goal] : 'Cel do uzupełnienia'}
                               </div>
                               <div className="text-xs text-slate-600 mt-1">
                                 <span className="font-semibold text-slate-900">{curW} kg</span>
@@ -300,7 +303,7 @@ export const PatientsView: React.FC = () => {
                           </div>
 
                           <div className="text-xs text-slate-600 flex items-center gap-2">
-                            <span className="font-semibold text-emerald-700">{goalLabels[p.goal]}</span>
+                            <span className="font-semibold text-emerald-700">{p.goal ? goalLabels[p.goal] : 'Cel do uzupełnienia'}</span>
                             <span>•</span>
                             <span>{curW} kg ({p.height} cm)</span>
                           </div>
@@ -376,7 +379,7 @@ export const PatientsView: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span>{selectedPatient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {selectedPatient.age} lat</span>
+                    <span>{selectedPatient.gender === 'K' ? 'Kobieta' : 'Mężczyzna'}, {patientAge(selectedPatient)} lat{selectedPatient.birthDate ? ` (ur. ${formatDatePL(selectedPatient.birthDate)})` : ''}{selectedPatient.externalId ? ` • nr klienta ${selectedPatient.externalId}` : ''}</span>
                     <span>•</span>
                     <span>W gabinecie od: {formatDatePL(selectedPatient.createdAt)}</span>
                     {selectedPatient.phone && (
@@ -573,6 +576,23 @@ export const PatientsView: React.FC = () => {
           {/* Tab 2: Measurements & Weight Chart */}
           {activeSubTab === 'measurements' && (
             <div className="space-y-6">
+              {latestMeasurement && (latestMeasurement.bodyFatPercent !== undefined || latestMeasurement.muscleMassKg !== undefined) && (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {[
+                    ['Tkanka tłuszczowa', latestMeasurement.bodyFatPercent !== undefined ? `${latestMeasurement.bodyFatPercent}%` : '—'],
+                    ['Masa mięśniowa', latestMeasurement.muscleMassKg !== undefined ? `${latestMeasurement.muscleMassKg} kg` : '—'],
+                    ['Woda', latestMeasurement.bodyWaterKg !== undefined ? `${latestMeasurement.bodyWaterKg} kg` : '—'],
+                    ['Tłuszcz trzewny', latestMeasurement.visceralFatLevel !== undefined ? `${latestMeasurement.visceralFatLevel}` : '—'],
+                    ['Wiek metaboliczny', latestMeasurement.metabolicAge !== undefined ? `${latestMeasurement.metabolicAge} lat` : '—'],
+                  ].map(([label, value]) => (
+                    <div key={label} className="bg-white p-3 rounded-2xl border border-slate-200/80">
+                      <span className="text-[11px] font-medium text-slate-500 block">{label}</span>
+                      <div className="text-base font-bold text-slate-900 mt-0.5">{value}</div>
+                      <span className="text-[10px] text-slate-400">ostatni pomiar {formatDatePL(latestMeasurement.date)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {/* Chart container */}
               <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
@@ -612,6 +632,11 @@ export const PatientsView: React.FC = () => {
                         <tr>
                           <th className="px-4 py-3">Data</th>
                           <th className="px-4 py-3">Waga (kg)</th>
+                          <th className="px-4 py-3">Tłuszcz %</th>
+                          <th className="px-4 py-3">Mięśnie (kg)</th>
+                          <th className="px-4 py-3">Woda (kg)</th>
+                          <th className="px-4 py-3">Trzewny</th>
+                          <th className="px-4 py-3">Wiek metab.</th>
                           <th className="px-4 py-3">Obwód talii</th>
                           <th className="px-4 py-3">Obwód bioder</th>
                           <th className="px-4 py-3">Notatki</th>
@@ -627,6 +652,11 @@ export const PatientsView: React.FC = () => {
                             <td className="px-4 py-3 font-bold text-emerald-700 text-sm">
                               {m.weight} kg
                             </td>
+                            <td className="px-4 py-3">{m.bodyFatPercent !== undefined ? `${m.bodyFatPercent}%` : '-'}</td>
+                            <td className="px-4 py-3">{m.muscleMassKg ?? '-'}</td>
+                            <td className="px-4 py-3">{m.bodyWaterKg ?? '-'}</td>
+                            <td className="px-4 py-3">{m.visceralFatLevel ?? '-'}</td>
+                            <td className="px-4 py-3">{m.metabolicAge ?? '-'}</td>
                             <td className="px-4 py-3">
                               {m.waist ? `${m.waist} cm` : '-'}
                             </td>
@@ -637,6 +667,13 @@ export const PatientsView: React.FC = () => {
                               {m.notes || '-'}
                             </td>
                             <td className="px-4 py-3 text-right">
+                              <button
+                                onClick={() => { setEditingMeasurement(m); setIsMeasurementModalOpen(true); }}
+                                className="p-1 rounded-md text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 mr-1"
+                                title="Edytuj pomiar"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
                               <button
                                 onClick={() => deleteMeasurement(m.id)}
                                 className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50"
@@ -786,8 +823,9 @@ export const PatientsView: React.FC = () => {
           patientId={selectedPatient.id}
           patientName={`${selectedPatient.firstName} ${selectedPatient.lastName}`}
           lastWeight={currentWeight}
-          onClose={() => setIsMeasurementModalOpen(false)}
-          onSubmit={m => addMeasurement(m)}
+          initialData={editingMeasurement}
+          onClose={() => { setIsMeasurementModalOpen(false); setEditingMeasurement(null); }}
+          onSubmit={m => editingMeasurement ? updateMeasurement(editingMeasurement.id, m) : addMeasurement(m)}
         />
       )}
 

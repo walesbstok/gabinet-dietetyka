@@ -1,4 +1,4 @@
-import { Meal, MealItem, MealPlan, MealPlanDay, MacroTotals, Product, ProductCategory, ShoppingItem } from '../types';
+import { Meal, MealItem, MealPlan, MealPlanDay, MacroTotals, Patient, Product, ProductCategory, ShoppingItem } from '../types';
 
 export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   nabial: 'Nabiał i jajka',
@@ -206,4 +206,22 @@ export function formatDatePL(dateStr?: string): string {
   } catch {
     return dateStr;
   }
+}
+
+/** Wiek z daty urodzenia (pełne lata) na dzień `at` (domyślnie dziś). */
+export function calculateAge(birthDate?: string, at: Date = new Date()): number | null {
+  if (!birthDate) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate);
+  if (!m) return null;
+  const birth = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (Number.isNaN(birth.getTime()) || birth > at) return null;
+  let age = at.getFullYear() - birth.getFullYear();
+  const monthDiff = at.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && at.getDate() < birth.getDate())) age -= 1;
+  return age >= 0 && age <= 130 ? age : null;
+}
+
+/** Wiek pacjenta: z daty urodzenia, a dla starych kart z pola age. */
+export function patientAge(patient: Pick<Patient, 'birthDate' | 'age'>, at: Date = new Date()): number {
+  return calculateAge(patient.birthDate, at) ?? patient.age ?? 0;
 }

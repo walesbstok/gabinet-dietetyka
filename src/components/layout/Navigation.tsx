@@ -10,6 +10,7 @@ import {
   Menu, 
   X, 
   ShieldCheck,
+  FileUp,
   UserRound,
   LogOut
 } from 'lucide-react';
@@ -44,6 +45,7 @@ export const Navigation: React.FC = () => {
     { id: 'products', label: 'Baza produktów', icon: Apple },
     { id: 'calendar', label: 'Kalendarz wizyt', icon: CalendarIcon, badge: todayVisitsCount > 0 ? todayVisitsCount : undefined },
     { id: 'shopping', label: 'Lista zakupów', icon: ShoppingCart },
+    { id: 'import', label: 'Import GMON/Tanita', icon: FileUp },
     { id: 'profil', label: 'Mój profil', icon: UserRound },
     ...(mozeZatwierdzacKonta(profile)
       ? [{ id: 'admin' as ActiveTab, label: jestAdminem(profile) ? 'Panel admina' : 'Zatwierdzanie kont', icon: ShieldCheck }]
