@@ -1,18 +1,25 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Upload, FileSpreadsheet, AlertTriangle, CheckCircle2, Database } from 'lucide-react';
 import { useDiet } from '../../context/DietContext';
 import { useAuth } from '../../context/AuthContext';
-import { buildImportPreview, parseCsv, normalizeHeader, type ImportPreview } from '../../lib/importGmon';
+import {
+  buildImportPreview, filterImportPreview, patientMatchesQuery, parseCsv, normalizeHeader,
+  type ImportPreview,
+} from '../../lib/importGmon';
+import { supabase } from '../../lib/supabase';
+import type { Profile } from '../../types';
 
 /**
  * Import pacjentów i pomiarów GMON/Tanita z pliku .xlsx/.csv.
  * Plik jest parsowany wyłącznie lokalnie w przeglądarce (SheetJS ładowany
  * dynamicznie), podgląd pokazuje nowych/duplikaty/błędy, a zapis następuje
- * dopiero po świadomym potwierdzeniu. Pacjenci przypisywani są do konta
- * importującego dietetyka/admina (RLS).
+ * dopiero po świadomym potwierdzeniu. Można wybrać pojedynczych pacjentów
+ * (wyszukiwarka + checkboxy) i dietetyka docelowego — admin może przypisać
+ * import innemu aktywnemu dietetykowi/adminowi (RLS: patients_insert i
+ * measurements_insert dopuszczają admina dla dowolnego dietetyk_id).
  */
 export const ImportView: React.FC = () => {
-  const { patients, measurements, importGmon, sqlImportReady } = useDiet();
+  const { patients, measurements, importGmon, sqlImportReady, patientDietitianIds } = useDiet();
   const { profile } = useAuth();
   const [fileName, setFileName] = useState('');
   const [patientRows, setPatientRows] = useState<Record<string, unknown>[]>([]);
@@ -22,18 +29,64 @@ export const ImportView: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Set<string> | null>(null); // null = wszyscy
+  const [dietitians, setDietitians] = useState<Profile[]>([]);
+  const [targetId, setTargetId] = useState<string>('');
 
+  // Lista dietetyków docelowych: aktywne konta dietetyk/admin. RLS profiles
+  // pokazuje adminowi wszystkie profile, dietetykowi tylko własny — wtedy
+  // wybór ogranicza się do własnego konta.
+  useEffect(() => {
+    if (!profile) return;
+    setTargetId(prev => prev || profile.id);
+    if (!supabase) { setDietitians([profile]); return; }
+    void supabase
+      .from('profiles')
+      .select('id, email, rola, status, imie, nazwisko')
+      .in('rola', ['dietetyk', 'admin'])
+      .eq('status', 'active')
+      .then(({ data, error }) => {
+        const list = !error && data?.length ? (data as Profile[]) : [profile];
+        setDietitians(list.some(d => d.id === profile.id) ? list : [profile, ...list]);
+      });
+  }, [profile]);
+
+  const existingForImport = useMemo(
+    () => patients.map(p => ({ ...p, dietetykId: patientDietitianIds[p.id] })),
+    [patients, patientDietitianIds],
+  );
   const preview: ImportPreview | null = useMemo(() => {
     if (!patientRows.length && !measurementRows.length) return null;
-    return buildImportPreview(patientRows, measurementRows, patients, measurements, {
-      bmrUnit, statusMode,
+    return buildImportPreview(patientRows, measurementRows, existingForImport, measurements, {
+      bmrUnit, statusMode, targetDietitianId: targetId || profile?.id,
     });
-  }, [patientRows, measurementRows, patients, measurements, bmrUnit, statusMode]);
+  }, [patientRows, measurementRows, existingForImport, measurements, bmrUnit, statusMode, targetId, profile]);
+
+  const selectedPreview = useMemo(
+    () => (preview ? filterImportPreview(preview, selected) : null),
+    [preview, selected],
+  );
+  const visiblePatients = useMemo(
+    () => (preview?.filePatients ?? []).filter(fp => patientMatchesQuery(fp, query)),
+    [preview, query],
+  );
+  const isSelected = (externalId: string) => selected === null || selected.has(externalId);
+  const togglePatient = (externalId: string) => {
+    setSelected(prev => {
+      const all = preview?.filePatients.map(fp => fp.externalId) ?? [];
+      const next = new Set(prev ?? all);
+      if (next.has(externalId)) next.delete(externalId); else next.add(externalId);
+      return next.size === all.length ? null : next;
+    });
+  };
 
   const handleFile = async (file: File) => {
     setBusy(true);
     setResult(null);
     setParseError(null);
+    setSelected(null);
+    setQuery('');
     setFileName(file.name);
     try {
       if (/\.csv$/i.test(file.name)) {
@@ -74,11 +127,11 @@ export const ImportView: React.FC = () => {
   };
 
   const runImport = async () => {
-    if (!preview) return;
+    if (!selectedPreview) return;
     setBusy(true);
     setResult(null);
     try {
-      const r = await importGmon(preview);
+      const r = await importGmon(selectedPreview, targetId || profile?.id);
       setResult(
         `Import zakończony: dodano ${r.patientsAdded} pacjentów i ${r.measurementsAdded} pomiarów.` +
           (r.errors.length ? ` Błędy: ${r.errors.join(' | ')}` : ''),
@@ -103,9 +156,10 @@ export const ImportView: React.FC = () => {
           Wczytaj eksport z GMON-a (.xlsx z arkuszami „Pacjenci” i „Pomiary” albo .csv).
           Plik jest odczytywany tylko na tym urządzeniu. Najpierw zobaczysz podgląd —
           ilu pacjentów i pomiarów przybędzie, ile to duplikaty i jakie są błędy —
-          a zapis nastąpi dopiero po kliknięciu „Importuj”. Pacjenci zostaną przypisani
-          do Twojego konta ({profile?.email}); numer klienta z pliku zachowa się na karcie.
-          Ponowny import tego samego pliku nie zdubluje danych.
+          a zapis nastąpi dopiero po kliknięciu „Importuj”. Możesz zaimportować wszystkich
+          albo tylko wybranych pacjentów (wyszukaj po nazwisku lub numerze klienta i zaznacz)
+          oraz wskazać dietetyka, do którego karty zostaną przypisane. Numer klienta z pliku
+          zachowa się na karcie, a ponowny import nie zdubluje danych.
         </p>
 
         {!sqlImportReady && (
@@ -119,7 +173,7 @@ export const ImportView: React.FC = () => {
           </div>
         )}
 
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className={label}>Plik eksportu</label>
             <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-slate-300 text-sm cursor-pointer hover:bg-slate-50 min-h-[44px]">
@@ -145,6 +199,17 @@ export const ImportView: React.FC = () => {
               <option value="history">Aktywny tylko z pomiarem w ostatnich 12 mies.</option>
               <option value="active">Wszyscy aktywni</option>
               <option value="completed">Wszyscy zakończona opieka</option>
+            </select>
+          </div>
+          <div>
+            <label className={label}>Przypisz pacjentów do dietetyka</label>
+            <select className={select} value={targetId} onChange={e => setTargetId(e.target.value)}>
+              {dietitians.map(d => (
+                <option key={d.id} value={d.id}>
+                  {[d.imie, d.nazwisko].filter(Boolean).join(' ') || d.email}
+                  {d.id === profile?.id ? ' (Ty)' : ''} — {d.rola === 'admin' ? 'administrator' : 'dietetyk'}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -178,6 +243,57 @@ export const ImportView: React.FC = () => {
             ))}
           </div>
 
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search" value={query} onChange={e => setQuery(e.target.value)}
+                placeholder="Szukaj pacjenta: nazwisko lub numer klienta…"
+                className="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 min-h-[44px]"
+              />
+              <button type="button" onClick={() => setSelected(null)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium hover:bg-slate-50 min-h-[44px]">
+                Zaznacz wszystkich
+              </button>
+              <button type="button" onClick={() => setSelected(new Set())}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium hover:bg-slate-50 min-h-[44px]">
+                Odznacz
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Wybrano {selected === null ? preview.filePatients.length : selected.size} z {preview.filePatients.length} pacjentów
+              {query && ` · pasuje do wyszukiwania: ${visiblePatients.length}`}
+            </p>
+            <div className="max-h-72 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+              {visiblePatients.slice(0, 200).map(fp => (
+                <label key={fp.externalId} className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50 min-h-[44px]">
+                  <input
+                    type="checkbox" checked={isSelected(fp.externalId)}
+                    onChange={() => togglePatient(fp.externalId)}
+                    className="w-5 h-5 accent-emerald-600 shrink-0"
+                  />
+                  <span className="flex-1 min-w-0">
+                    <span className="font-medium text-slate-900">
+                      {[fp.lastName, fp.firstName].filter(Boolean).join(' ') || '(bez nazwiska)'}
+                    </span>{' '}
+                    <span className="text-slate-500">nr klienta {fp.externalId}</span>
+                    {fp.existing && <span className="text-amber-700"> · już w systemie u tego dietetyka</span>}
+                  </span>
+                  <span className="text-xs text-slate-500 shrink-0">
+                    pomiary: {fp.measurementsNew} nowych / {fp.measurementsInFile} w pliku
+                  </span>
+                </label>
+              ))}
+              {visiblePatients.length === 0 && (
+                <p className="px-3 py-3 text-sm text-slate-500">Żaden pacjent nie pasuje do wyszukiwania.</p>
+              )}
+              {visiblePatients.length > 200 && (
+                <p className="px-3 py-2 text-xs text-slate-500">
+                  Pokazano 200 z {visiblePatients.length} — zawęź wyszukiwanie, aby zaznaczać pojedyncze osoby.
+                </p>
+              )}
+            </div>
+          </div>
+
           {preview.warnings.length > 0 && (
             <details className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3">
               <summary className="font-semibold cursor-pointer flex items-center gap-1.5">
@@ -202,10 +318,13 @@ export const ImportView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               onClick={() => void runImport()}
-              disabled={busy || !sqlImportReady || (preview.stats.patientsNew === 0 && preview.stats.measurementsNew === 0)}
+              disabled={busy || !sqlImportReady || !selectedPreview || (selectedPreview.stats.patientsNew === 0 && selectedPreview.stats.measurementsNew === 0)}
               className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-semibold text-sm min-h-[44px]"
             >
-              Importuj {preview.stats.patientsNew} pacjentów i {preview.stats.measurementsNew} pomiarów
+              Importuj {selectedPreview?.stats.patientsNew ?? 0} pacjentów i {selectedPreview?.stats.measurementsNew ?? 0} pomiarów
+              {targetId && targetId !== profile?.id
+                ? ` do: ${dietitians.find(d => d.id === targetId)?.email ?? ''}`
+                : ''}
             </button>
             {!sqlImportReady && (
               <span className="text-xs text-amber-800">Zapis zablokowany do czasu wklejenia SQL importu.</span>

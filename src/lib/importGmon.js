@@ -187,7 +187,9 @@ function measurementFromRow(row, bmrUnit, errors, rowNo) {
  * existingPatients: [{ id, externalId, externalSource }], existingMeasurements:
  * [{ patientId, measuredAt, date, source }].
  * options: { bmrUnit: 'auto'|'kj'|'kcal', statusMode: 'history'|'active'|'completed',
- *            now: Date }
+ *            now: Date, targetDietitianId?: string }
+ * existingPatients mogą mieć dietetykId — deduplikacja external_id działa
+ * w obrębie dietetyka docelowego (unikalny indeks w bazie jest per dietetyk).
  */
 export function buildImportPreview(patientRows, measurementRows, existingPatients = [], existingMeasurements = [], options = {}) {
   const errors = [];
@@ -213,9 +215,11 @@ export function buildImportPreview(patientRows, measurementRows, existingPatient
   }
   for (const list of measByExternal.values()) list.sort((a, b) => a.measuredAt.localeCompare(b.measuredAt));
 
+  const targetDietitianId = options.targetDietitianId;
   const existingByExternal = new Map(
     existingPatients
-      .filter(p => p.externalId && (p.externalSource ?? EXTERNAL_SOURCE) === EXTERNAL_SOURCE)
+      .filter(p => p.externalId && (p.externalSource ?? EXTERNAL_SOURCE) === EXTERNAL_SOURCE
+        && (!targetDietitianId || !p.dietetykId || p.dietetykId === targetDietitianId))
       .map(p => [String(p.externalId).trim(), p]),
   );
   const existingMeasKeys = new Set(
@@ -223,6 +227,7 @@ export function buildImportPreview(patientRows, measurementRows, existingPatient
   );
 
   const patientsToCreate = [];
+  const filePatients = [];
   const seenExternal = new Set();
   let patientsExisting = 0;
   (patientRows ?? []).forEach((row, i) => {
@@ -231,10 +236,19 @@ export function buildImportPreview(patientRows, measurementRows, existingPatient
     if (!externalId) { errors.push(`Pacjenci wiersz ${i + 2}: brak ID pacjenta`); return; }
     if (seenExternal.has(externalId)) { errors.push(`Pacjenci wiersz ${i + 2}: duplikat ID ${externalId} w pliku`); return; }
     seenExternal.add(externalId);
-    if (existingByExternal.has(externalId)) { patientsExisting += 1; return; }
-
     const firstName = String(get(map, 'Imię') ?? '').trim();
     const lastName = String(get(map, 'Nazwisko') ?? '').trim();
+    const isExisting = existingByExternal.has(externalId);
+    filePatients.push({
+      externalId,
+      externalNumber: numberByExternal.get(externalId),
+      firstName, lastName,
+      existing: isExisting,
+      measurementsInFile: (measByExternal.get(externalId) ?? []).length,
+      measurementsNew: 0,
+    });
+    if (isExisting) { patientsExisting += 1; return; }
+
     const sex = String(get(map, 'Płeć') ?? '').trim().toUpperCase();
     const birth = parseDateTime(get(map, 'Data urodzenia'));
     const added = parseDateTime(get(map, 'Data dodania do GMON', 'Data dodania'));
@@ -287,12 +301,17 @@ export function buildImportPreview(patientRows, measurementRows, existingPatient
     measurementsToCreate.push(m);
   }
 
+  for (const fp of filePatients) {
+    fp.measurementsNew = measurementsToCreate.filter(m => m.externalId === fp.externalId).length;
+  }
+
   const bmrValues = measurements.map(m => m.bmrKj).filter(v => v !== undefined);
   if (bmrUnit === 'auto' && bmrValues.length && Math.min(...bmrValues) > 3500) {
     warnings.push('Kolumna BMR wygląda na kJ (wartości > 3500) — przeliczono na kcal (÷ 4,184), oryginał zachowany jako bmrKj.');
   }
 
   return {
+    filePatients,
     patientsToCreate,
     patientsExisting,
     measurementsToCreate,
@@ -310,3 +329,37 @@ export function buildImportPreview(patientRows, measurementRows, existingPatient
 
 /** Klucz deduplikacji pomiaru w bazie/UI. */
 export const measurementKey = m => `${m.patientId}|${m.measuredAt ?? m.date}|${m.source ?? ''}`;
+
+/**
+ * Zawęża podgląd do wybranych pacjentów (external_id). Import zapisuje tylko
+ * zaznaczonych i tylko ich pomiary; statystyki liczone są dla wyboru.
+ * selectedExternalIds: Set/array; null/undefined = wszyscy.
+ */
+export function filterImportPreview(preview, selectedExternalIds) {
+  if (!preview) return preview;
+  if (selectedExternalIds == null) return preview;
+  const sel = new Set([...selectedExternalIds].map(v => String(v).trim()));
+  const patientsToCreate = preview.patientsToCreate.filter(p => sel.has(String(p.externalId).trim()));
+  const measurementsToCreate = preview.measurementsToCreate.filter(m => sel.has(String(m.externalId).trim()));
+  const filePatients = (preview.filePatients ?? []).filter(p => sel.has(String(p.externalId).trim()));
+  return {
+    ...preview,
+    filePatients,
+    patientsToCreate,
+    measurementsToCreate,
+    patientsExisting: filePatients.filter(p => p.existing).length,
+    stats: {
+      ...preview.stats,
+      patientsNew: patientsToCreate.length,
+      measurementsNew: measurementsToCreate.length,
+    },
+  };
+}
+
+/** Czy pacjent z pliku pasuje do wyszukiwarki (nazwisko/imię/numer, bez ogonków). */
+export function patientMatchesQuery(fp, query) {
+  const q = normalizeHeader(query ?? '');
+  if (!q) return true;
+  const hay = normalizeHeader(`${fp.firstName ?? ''} ${fp.lastName ?? ''} ${fp.externalId ?? ''} ${fp.externalNumber ?? ''}`);
+  return q.split(' ').every(part => hay.includes(part));
+}

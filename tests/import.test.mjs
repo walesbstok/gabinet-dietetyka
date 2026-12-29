@@ -100,3 +100,45 @@ test('daty: Excel serial, polski format, ISO z godziną', () => {
   assert.equal(parseDateTime(new Date(2026, 11, 1, 9, 30)).date, '2026-12-01');
   assert.equal(parseDateTime(46327).date, '2026-11-01');
 });
+
+test('wybór pacjentów: tylko zaznaczona osoba i jej pomiary', async () => {
+  const { filterImportPreview, patientMatchesQuery } = await import('../src/lib/importGmon.js');
+  const p = buildImportPreview(patients, measurements, [], [], { now });
+  assert.equal(p.filePatients.length, 3);
+  const one = filterImportPreview(p, new Set(['101']));
+  assert.equal(one.stats.patientsNew, 1);
+  assert.equal(one.stats.measurementsNew, 1);
+  assert.equal(one.patientsToCreate[0].externalId, '101');
+  assert.ok(one.measurementsToCreate.every(m => m.externalId === '101'));
+  const none = filterImportPreview(p, new Set());
+  assert.equal(none.stats.patientsNew, 0);
+  assert.equal(none.stats.measurementsNew, 0);
+  assert.equal(filterImportPreview(p, null), p); // null = wszyscy
+  // wyszukiwarka: nazwisko bez ogonków i numer klienta
+  const anna = p.filePatients.find(fp => fp.externalId === '101');
+  assert.ok(patientMatchesQuery(anna, 'testowa'));
+  assert.ok(patientMatchesQuery(anna, '101'));
+  assert.ok(!patientMatchesQuery(anna, 'stary'));
+});
+
+test('dietetyk docelowy: deduplikacja external_id w obrębie dietetyka', () => {
+  const existing = [
+    { id: 'uuid-a', externalId: '101', externalSource: 'gmon', dietetykId: 'dietetyk-1' },
+  ];
+  const existingMeas = [
+    { patientId: 'uuid-a', measuredAt: '2026-12-01T09:30:00', date: '2026-12-01', source: 'gmon-tanita' },
+  ];
+  // Import do dietetyka-1: Anna już istnieje, jej pomiar to duplikat.
+  const same = buildImportPreview(patients, measurements, existing, existingMeas,
+    { now, targetDietitianId: 'dietetyk-1' });
+  assert.equal(same.patientsExisting, 1);
+  assert.equal(same.stats.patientsNew, 2);
+  assert.equal(same.filePatients.find(fp => fp.externalId === '101').existing, true);
+  assert.equal(same.measurementsDuplicate, 1);
+  // Import do dietetyka-2: ta sama osoba jest nowa u tego dietetyka.
+  const other = buildImportPreview(patients, measurements, existing, existingMeas,
+    { now, targetDietitianId: 'dietetyk-2' });
+  assert.equal(other.patientsExisting, 0);
+  assert.equal(other.stats.patientsNew, 3);
+  assert.equal(other.stats.measurementsNew, 3);
+});

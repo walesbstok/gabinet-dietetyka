@@ -77,10 +77,15 @@ interface DietContextType {
 
   /** czy w bazie są już kolumny importu (supabase/import_tanita.sql) */
   sqlImportReady: boolean;
-  importGmon: (preview: {
-    patientsToCreate: (Omit<Patient, 'id'> & { createdAt?: string })[];
-    measurementsToCreate: (Omit<Measurement, 'id' | 'patientId'> & { externalId: string })[];
-  }) => Promise<{ patientsAdded: number; measurementsAdded: number; errors: string[] }>;
+  /** właściciel (dietetyk_id) każdej karty — do deduplikacji importu per dietetyk */
+  patientDietitianIds: Record<string, string>;
+  importGmon: (
+    preview: {
+      patientsToCreate: (Omit<Patient, 'id'> & { createdAt?: string })[];
+      measurementsToCreate: (Omit<Measurement, 'id' | 'patientId'> & { externalId: string })[];
+    },
+    targetDietitianId?: string,
+  ) => Promise<{ patientsAdded: number; measurementsAdded: number; errors: string[] }>;
 
   visits: Visit[];
   addVisit: (visit: Omit<Visit, 'id'>) => void;
@@ -126,6 +131,7 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
   const productMeta = useRef(new Map<string, { owner_id: string | null }>());
   const seedTried = useRef(false);
   const [sqlImportReady, setSqlImportReady] = useState(false);
+  const [patientDietitianIds, setPatientDietitianIds] = useState<Record<string, string>>({});
   const sqlImportReadyRef = useRef(false);
   const pendingSaves = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
@@ -179,6 +185,9 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
         r.id,
         { dietetyk_id: r.dietetyk_id as string, user_id: (r.user_id as string | null) ?? null },
       ]),
+    );
+    setPatientDietitianIds(
+      Object.fromEntries(p.data.map(r => [r.id, r.dietetyk_id as string])),
     );
     planMeta.current = new Map(
       mp.data.map(r => [r.id, { dietetyk_id: r.dietetyk_id as string }]),
@@ -392,7 +401,8 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
     measurements.filter(m => m.patientId === patientId).sort((a, b) => (a.measuredAt ?? a.date).localeCompare(b.measuredAt ?? b.date));
 
   // ---- Import GMON/Tanita (wsadowy, po podglądzie i deduplikacji) ----
-  const importGmon: DietContextType['importGmon'] = async preview => {
+  const importGmon: DietContextType['importGmon'] = async (preview, targetDietitianId) => {
+    const ownerId = targetDietitianId || profile.id;
     const errors: string[] = [];
     if (!supabase) return { patientsAdded: 0, measurementsAdded: 0, errors: ['Brak połączenia z bazą.'] };
     if (!sqlImportReadyRef.current) {
@@ -404,7 +414,11 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
     }
     const idByExternal = new Map<string, string>();
     for (const p of patients) {
-      if (p.externalId && (p.externalSource ?? 'gmon') === 'gmon') idByExternal.set(p.externalId, p.id);
+      // Deduplikacja w obrębie dietetyka docelowego (jak unikalny indeks w bazie).
+      const owner = patientMeta.current.get(p.id)?.dietetyk_id;
+      if (p.externalId && (p.externalSource ?? 'gmon') === 'gmon' && owner === ownerId) {
+        idByExternal.set(p.externalId, p.id);
+      }
     }
     const newPatients: Patient[] = preview.patientsToCreate.map(p => ({
       ...p,
@@ -416,7 +430,7 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
       const chunk = newPatients.slice(i, i + 200);
       const rows = chunk.map(patient => ({
         ...patientRow(patient),
-        dietetyk_id: profile.id,
+        dietetyk_id: ownerId,
         user_id: null,
         created_at: `${patient.createdAt}T12:00:00`,
       }));
@@ -426,7 +440,7 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
         break;
       }
       for (const patient of chunk) {
-        patientMeta.current.set(patient.id, { dietetyk_id: profile.id, user_id: null });
+        patientMeta.current.set(patient.id, { dietetyk_id: ownerId, user_id: null });
         if (patient.externalId) idByExternal.set(patient.externalId, patient.id);
       }
       patientsAdded += chunk.length;
@@ -642,6 +656,7 @@ export const DietProvider: React.FC<{ profile: Profile; children: React.ReactNod
         addMeasurement,
         updateMeasurement,
         sqlImportReady,
+        patientDietitianIds,
         importGmon,
         deleteMeasurement,
         getPatientMeasurements,
